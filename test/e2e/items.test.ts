@@ -216,3 +216,23 @@ describe('sprint 264 a button grey until the fields it needs are filled in', () 
     await page.context().close();
   });
 });
+
+describe('sprint 265 a link button grey until the field it needs is filled in', () => {
+  test('HR page 3: Print (a document link) gets aria-disabled while the employee has no name', async () => {
+    const page = await open();
+    await page.goto(`${base}/a/hr/2`);
+    // employee 7788, at the report link's URL (it carries a checksum; a click opens the page as a dialog)
+    await page.goto(base + (await page.locator('a[href*="P3_EMPNO=7788"]').first().getAttribute('href'))!);
+    const print = page.locator('[data-button="PRINT"]');
+    assert.equal(await print.getAttribute('aria-disabled'), null, 'enabled with a name');
+    await page.fill('#P3_ENAME', '');
+    await page.locator('#P3_ENAME').dispatchEvent('change');
+    assert.equal(await print.getAttribute('aria-disabled'), '', 'disabled without a name');
+    assert.equal(await print.getAttribute('tabindex'), '-1', 'out of the tab order');
+    await page.fill('#P3_ENAME', 'SCOTT');
+    await page.locator('#P3_ENAME').dispatchEvent('change');
+    assert.equal(await print.getAttribute('aria-disabled'), null, 'enabled again');
+    assert.deepEqual(await violations(page), []);
+    await page.context().close();
+  });
+});
