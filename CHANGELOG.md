@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.127.0] - 2026-11-30
+
 ### Fixed
 - **Link buttons as affected items** (sprint 265): a `redirect` or `document` button rendered as a link had no
   `data-button`, so `enable` / `disable` / `show` / `hide` with the button in `affected_items` didn't find it and a
