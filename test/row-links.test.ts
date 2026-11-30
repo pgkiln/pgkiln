@@ -243,8 +243,8 @@ describe('a report with link columns', () => {
 describe('inline dialogs by static id', () => {
   test('a redirect button with target_region: #R<id> on this page, the target page\'s link with #<static id> on another', async () => {
     const body = (await new Browser(app).get(`/a/${alias}/1`)).body;
-    assert.match(body, new RegExp(`<a class="btn" href="#R${R.note}">Add a note</a>`));
-    assert.match(body, /<a class="btn" href="\/a\/ts-s238\/3\?clear=1#welcome">Welcome<\/a>/);
+    assert.match(body, new RegExp(`<a class="btn" data-button="ADD" href="#R${R.note}">Add a note</a>`));
+    assert.match(body, /<a class="btn" data-button="WELCOME" href="\/a\/ts-s238\/3\?clear=1#welcome">Welcome<\/a>/);
     assert.match(body, /<a href="#note">Add a note<\/a>/, 'a link in static content stays as written (app.js opens it)');
   });
 

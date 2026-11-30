@@ -100,20 +100,20 @@ export async function renderButton(ctx: PageContext, b: Button) {
   if (b.action === 'redirect') {
     // (sprint 238, MG-14) opens an inline dialog region: on this page, or on the target page after the link
     if (b.target_region && (b.target_page == null || b.target_page === ctx.page.page_no))
-      return html`<a class="${cls}" href="${overlayHash(ctx, b.target_region)}"${confirm}>${label}${badge}</a>`;
+      return html`<a class="${cls}" data-button="${b.name}" href="${overlayHash(ctx, b.target_region)}"${confirm}>${label}${badge}</a>`;
     const target = b.target_page ?? ctx.page.page_no;
     // Cancel/close in a dialog returning to the page that opened it just closes the dialog.
     if (!(await pageAllowed(ctx, target))) return '';
     if (ctx.dialog && !(ctx.app.pages.find((p) => p.page_no === target)?.mode === 'modal'))
-      return html`<a class="${cls}" href="${ctx.base}/${target}" data-dialog-cancel>${label}${badge}</a>`;
+      return html`<a class="${cls}" data-button="${b.name}" href="${ctx.base}/${target}" data-dialog-cancel>${label}${badge}</a>`;
     if (b.target_region && STATIC_ID.test(b.target_region))
-      return html`<a class="${cls}" href="${pageHref(ctx, target, b.target_items ?? {}, true)}#${b.target_region}"${confirm}>${label}${badge}</a>`;
-    return html`<a class="${cls}" ${linkAttrs(ctx, target, b.target_items ?? {}, true)}${confirm}>${label}${badge}</a>`;
+      return html`<a class="${cls}" data-button="${b.name}" href="${pageHref(ctx, target, b.target_items ?? {}, true)}#${b.target_region}"${confirm}>${label}${badge}</a>`;
+    return html`<a class="${cls}" data-button="${b.name}" ${linkAttrs(ctx, target, b.target_items ?? {}, true)}${confirm}>${label}${badge}</a>`;
   }
   if (b.action === 'da') return html`<button type="button" class="${cls}" data-button="${b.name}"${confirm}>${label}${badge}</button>`;
   // a document template filled with this page's session state (documents.ts)
   if (b.action === 'document' && b.document)
-    return html`<a class="${cls}" href="${ctx.base}/${ctx.page.page_no}?${new URLSearchParams({ doc: b.document })}${ctx.dialog ? '&dialog=1' : ''}" download${confirm}>${label}${badge}</a>`;
+    return html`<a class="${cls}" data-button="${b.name}" href="${ctx.base}/${ctx.page.page_no}?${new URLSearchParams({ doc: b.document })}${ctx.dialog ? '&dialog=1' : ''}" download${confirm}>${label}${badge}</a>`;
   return html`<button type="submit" class="${cls}" name="__request" value="${b.name}" data-button="${b.name}"${confirm}>${label}${badge}</button>`;
 }
 

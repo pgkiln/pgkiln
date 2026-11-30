@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- **Link buttons as affected items** (sprint 265): a `redirect` or `document` button rendered as a link had no
+  `data-button`, so `enable` / `disable` / `show` / `hide` with the button in `affected_items` didn't find it and a
+  `click` dynamic action didn't fire on it. Link buttons now carry it like submit buttons. HR part 125: page 3 greys
+  Print while the employee's name is empty.
+
 ## [0.126.0] - 2026-11-28
 
 ### Added

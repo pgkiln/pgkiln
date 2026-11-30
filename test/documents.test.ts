@@ -110,7 +110,7 @@ describe('download from a page', () => {
 
   test('the Print button downloads the employee sheet, filled with the page\'s values', async () => {
     const { b, form } = await onEmployee('king');
-    assert.match(form, /<a class="btn" href="\/a\/hr\/3\?doc=EMPLOYEE_SHEET" download>Print<\/a>/);
+    assert.match(form, /<a class="btn" data-button="PRINT" href="\/a\/hr\/3\?doc=EMPLOYEE_SHEET" download>Print<\/a>/);
     const res = await b.get('/a/hr/3?doc=EMPLOYEE_SHEET');
     assert.equal(res.statusCode, 200);
     assert.equal(res.headers['content-type'], 'application/pdf');
