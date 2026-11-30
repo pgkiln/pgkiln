@@ -236,3 +236,16 @@ describe('sprint 265 a link button grey until the field it needs is filled in', 
     await page.context().close();
   });
 });
+
+describe('sprint 266 a button among the items', () => {
+  test('HR page 37: Request leave after Reason, on the row of the leave fields', async () => {
+    const page = await open();
+    await page.setViewportSize({ width: 1920, height: 1000 });
+    await page.goto(`${base}/a/hr/37`);
+    const box = async (sel: string) => (await page.locator(sel).boundingBox())!;
+    const [start, reason, button] = [await box('[data-item="P37_START_DATE"]'), await box('[data-item="P37_REASON"]'), await box('.field-button [data-button="REQUEST"]')];
+    assert.ok(start.x < reason.x && reason.x < button.x, 'in sequence order, left to right');
+    assert.ok(Math.abs(reason.y + reason.height - (button.y + button.height)) < 4, 'level with the field before it');
+    await page.context().close();
+  });
+});

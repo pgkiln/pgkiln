@@ -191,6 +191,7 @@ Button Position):
 | `next` | At the right end of the bottom bar, after every other button there |
 | `region` (or empty) | With the region's other buttons, as before: the header of reports and charts, the bottom of forms and static content (in the bottom bar, before `next`) |
 | `top_of_region`, `bottom_of_region` | (sprint 259; APEX: Top of Region, Bottom of Region) In the region body, above or under its content, at the right; with the button template option *Full width* (`to-block`) a bar over the whole width, as Appsmith's "New …" button above a table. HR page 6 (part 119) |
+| `body` | (sprint 266; APEX: Body) Among the region's items, in sequence order (the button's sequence between the items'), in a cell of its own level with the fields on its row: a date with *Save*, a filter field with *Clear filters*. In a report it joins the filter items in the toolbar; in a grid of [column spans](05-items.md#placing-items-in-rows-and-columns) it is two columns wide. A grid or login region, and the templates without positions, show it with the region's other buttons. HR page 37 *Request leave* (part 126) |
 
 Positions apply to the `standard`, `collapsible`, `plain`, `tabs_container` and `flex_container` templates (so
 also to [sub regions](#sub-regions) with them); the other templates place every button where they always do.

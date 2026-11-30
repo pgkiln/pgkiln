@@ -524,6 +524,13 @@ dialog[data-inline-region] > .region-footer > .region-footer-buttons { display: 
 .form-grid > .field[data-span="11"] { grid-column: auto / span 11; }
 .form-grid > .field[data-span="12"] { grid-column: auto / span 12; }
 .form-grid > .field[data-new-row] { grid-column-start: 1; }
+/* (sprint 266; APEX: Button Position Body) a button among the items, level with the fields beside it; in a 12-column
+   grid two columns wide */
+.field-button { justify-content: flex-end; }
+.field-button > .btn { align-self: flex-start; }
+.form-grid:has(> .field[data-span]) > .field-button { grid-column: auto / span 2; }
+/* in a report's toolbar only as wide as the button, also with labels beside the fields (no label column there) */
+.report-toolbar .field.field-button:not(fieldset) { flex: 0 0 auto; display: flex; }
 .label { font-size: 0.84rem; font-weight: 600; color: var(--muted); padding: 0; }
 .req { color: var(--danger); margin-left: 0.2em; }
 /* (sprint 263) {"help_icon": true}: the help text as a tooltip of a ? after the label, shown while the pointer is on the

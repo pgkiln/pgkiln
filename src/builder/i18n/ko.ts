@@ -666,6 +666,7 @@ export const ko: BuilderMessages = {
   'slot.next': '다음',
   'slot.top_of_region': '영역 상단',
   'slot.bottom_of_region': '영역 하단',
+  'slot.body': '항목 사이',
   // the gallery (REGION_LABELS, ITEM_LABELS, BUTTON_LABELS in arrange.ts)
   'gallery.region.report': '대화형 보고서',
   'gallery.region.grid': '대화형 그리드',

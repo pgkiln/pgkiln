@@ -666,6 +666,7 @@ export const zhCN: BuilderMessages = {
   'slot.next': '下一个',
   'slot.top_of_region': '区域顶部',
   'slot.bottom_of_region': '区域底部',
+  'slot.body': '项目之间',
   // the gallery (REGION_LABELS, ITEM_LABELS, BUTTON_LABELS in arrange.ts)
   'gallery.region.report': '交互式报表',
   'gallery.region.grid': '交互式网格',

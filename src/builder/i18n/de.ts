@@ -666,6 +666,7 @@ export const de: BuilderMessages = {
   'slot.next': 'Weiter',
   'slot.top_of_region': 'Oben in der Region',
   'slot.bottom_of_region': 'Unten in der Region',
+  'slot.body': 'Zwischen den Elementen',
   // the gallery (REGION_LABELS, ITEM_LABELS, BUTTON_LABELS in arrange.ts)
   'gallery.region.report': 'Interaktiver Bericht',
   'gallery.region.grid': 'Interaktives Raster',

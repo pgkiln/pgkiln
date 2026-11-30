@@ -5,10 +5,10 @@ import { applyBinds } from '../binds.ts';
 import { savepoint } from '../db.ts';
 import { esc, html, raw, type Raw } from '../html.ts';
 import { icon } from '../icons.ts';
-import type { Button, Region } from '../metadata.ts';
+import type { Button, Item, Region } from '../metadata.ts';
 import { isAuthorized, pageAllowed } from './authz.ts';
 import { bindValues, dbg, publicError, stripSemicolon, substitute, timed, type PageContext } from './context.ts';
-import { renderItems } from './items.ts';
+import { renderItem, renderItems } from './items.ts';
 import { buttonLabel } from './item-texts.ts';
 import { expandShortcuts } from './shortcuts.ts';
 import { fillItems, linkAttrs, linkColumns, pageHref } from './links.ts';
@@ -382,6 +382,25 @@ async function renderChildren(ctx: PageContext, r: Region, hidden: Set<string>, 
 /** Region types that place their items themselves (and login, whose fields post to a form of their own; sprint 240: a grid, in its toolbar). */
 const ITEMS_IN_BODY = new Set(['report', 'classic_report', 'form', 'static', 'login', 'grid']);
 
+/** (sprint 266; APEX: Button Position Body) whether the region places its `body` buttons among its items: a slotted
+ * template (else they go where its buttons always go) and not a login or grid region (their items are a form or toolbar
+ * of their own; there they go with the region's other buttons). */
+const bodyButtonsPlaced = (r: Region) => SLOTTED_TEMPLATES.has(r.template) && r.type !== 'login' && r.type !== 'grid';
+
+/** The region's items, with its `body` buttons among them in sequence order, each in a cell of its own
+ * (`.field-button`) on the items' row: a filter field with its button, a date with Opslaan. */
+async function itemCells(ctx: PageContext, r: Region, items: Item[], hidden: Set<string>) {
+  const buttons = bodyButtonsPlaced(r) ? [...ctx.vis!.buttons.values()].filter((b) => b.region_id === r.id && b.id > 0 && b.slot === 'body') : [];
+  if (!buttons.length) return renderItems(ctx, items, hidden);
+  const all: (Item | Button)[] = [...items, ...buttons].sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
+  const out: Raw[] = [];
+  for (const c of all) {
+    const cell = 'action' in c ? await renderButton(ctx, c) : await renderItem(ctx, c, hidden.has(c.name));
+    if (cell) out.push('action' in c ? html`<div class="field field-button">${cell}</div>` : cell);
+  }
+  return out;
+}
+
 /** The region's content (what the region's type renders), without its frame and buttons. */
 async function renderBody(ctx: PageContext, r: Region, hidden: Set<string>): Promise<Raw> {
   const items = ctx.page.items.filter((i) => i.region_id === r.id);
@@ -399,11 +418,11 @@ async function renderBody(ctx: PageContext, r: Region, hidden: Set<string>): Pro
   if (restFailed) body = restFailed;
   else switch (r.type) {
     case 'report':
-      body = html`${await renderAiFilter(ctx, r)}${await renderReport(ctx, r, await renderItems(ctx, items, hidden))}`;
+      body = html`${await renderAiFilter(ctx, r)}${await renderReport(ctx, r, await itemCells(ctx, r, items, hidden))}`;
       break;
     case 'classic_report':
       // (140) the report renderer without the interactive features (report.ts: classic)
-      body = await renderReport(ctx, r, await renderItems(ctx, items, hidden));
+      body = await renderReport(ctx, r, await itemCells(ctx, r, items, hidden));
       break;
     case 'breadcrumb':
       body = await renderBreadcrumbRegion(ctx, r);
@@ -412,7 +431,7 @@ async function renderBody(ctx: PageContext, r: Region, hidden: Set<string>): Pro
       body = await renderHelpTextRegion(ctx, r);
       break;
     case 'form':
-      body = html`<div class="form-grid">${await renderItems(ctx, items, hidden)}</div>`;
+      body = html`<div class="form-grid">${await itemCells(ctx, r, items, hidden)}</div>`;
       break;
     case 'chart':
       body = await renderChart(ctx, r);
@@ -491,7 +510,7 @@ async function renderBody(ctx: PageContext, r: Region, hidden: Set<string>): Pro
       }
       break;
     case 'static': {
-      const itemsHtml = await renderItems(ctx, items, hidden);
+      const itemsHtml = await itemCells(ctx, r, items, hidden);
       const grid = itemsHtml.length ? html`<div class="form-grid">${itemsHtml}</div>` : '';
       const text = raw(substitute(await expandShortcuts(ctx, r.source ?? '', 'html'), ctx, esc));
       // (sprint 230, AX-10) Render Components: Above Content puts the items before the text
@@ -501,8 +520,8 @@ async function renderBody(ctx: PageContext, r: Region, hidden: Set<string>): Pro
   }
   // (167) items placed in any other region (a tree, chart, map, cards …) are shown under its content, as in APEX;
   // a login region's fields belong to a form of their own, so its items stay out
-  if (items.length && !ITEMS_IN_BODY.has(r.type) && !restFailed) {
-    const itemsHtml = await renderItems(ctx, items, hidden);
+  if (!ITEMS_IN_BODY.has(r.type) && !restFailed) {
+    const itemsHtml = await itemCells(ctx, r, items, hidden);
     const grid = html`<div class="form-grid region-items">${itemsHtml}</div>`;
     if (itemsHtml.length) body = r.render_components === 'above' ? html`${grid}${body!}` : html`${body!}${grid}`;
   }
@@ -601,7 +620,7 @@ const scrollable = (r: Region) => (r.template_options?.includes('to-scroll') ? r
  */
 async function slottedShell(ctx: PageContext, r: Region, hidden: Set<string>, body: Raw) {
   const onTop = r.type !== 'form' && r.type !== 'static';
-  const plain = (b: Button) => !b.slot || b.slot === 'region';
+  const plain = (b: Button) => !b.slot || b.slot === 'region' || (b.slot === 'body' && !bodyButtonsPlaced(r));
   const top = await buttonsFor(ctx, r.id, (b) => TOP_SLOTS.has(b.slot ?? '') || (onTop && plain(b)));
   const left = await buttonsFor(ctx, r.id, (b) => LEFT_SLOTS.has(b.slot ?? ''));
   // (167) Next is the last button of the bar, as in APEX: the region's own buttons come before it

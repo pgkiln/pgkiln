@@ -666,6 +666,7 @@ export const it: BuilderMessages = {
   'slot.next': 'Successivo',
   'slot.top_of_region': 'In alto nella regione',
   'slot.bottom_of_region': 'In basso nella regione',
+  'slot.body': 'Tra gli elementi',
   // the gallery (REGION_LABELS, ITEM_LABELS, BUTTON_LABELS in arrange.ts)
   'gallery.region.report': 'Report interattivo',
   'gallery.region.grid': 'Griglia interattiva',
