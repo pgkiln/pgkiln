@@ -315,7 +315,7 @@ const COMMANDS: Record<string, Command> = {
       'mapped with notes or not mapped. Unqualified tables are taken to be in --schema (default: the\n' +
       'export\'s parsing schema in lower case). --dry-run only prints the report; --out writes the\n' +
       'application files (text style) to a directory to edit, then pgkiln import <dir>. The alias must be free.\n' +
-      '--check (sprint 192) also lists the tables, views, columns, sequences and PL/SQL routines the application\n' +
+      '--check also lists the tables, views, columns, sequences and PL/SQL routines the application\n' +
       'uses that the database doesn\'t have (it reads only the catalogue), imports nothing and exits with 1 when\n' +
       'something is missing: run it after ora2pg moved the schema (chapter 11, From Oracle to pgkiln).',
     options: {
