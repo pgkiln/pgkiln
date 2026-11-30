@@ -28,6 +28,9 @@ deploying applications, and how to extend pgkiln itself.
 | 18 | [The command line and application files](guide/18-cli.md) | `pgkiln` CLI: migrate, export/import, one file per component for git, static ids, diff, updating an app in place |
 | 19 | [REST data sources and web credentials](guide/19-rest-data-sources.md) | Regions and lists of values on web services, web credentials (basic, API key, bearer, OAuth2) with write-only secrets, the `invoke_api` process, the server's allow-list |
 | 20 | [AI coding agents (MCP)](guide/20-ai-agents.md) | `pgkiln mcp`: let Claude Code, Cursor and others read, explain, change, diff and import applications |
+| 21 | [Tutorial: hide, grey out or lock with conditions](guide/21-tutorial-conditions.md) | Server-side conditions on buttons, a button grey until the form is filled in, read-only items and regions, show/hide |
+| 22 | [Tutorial: buttons and pages per role](guide/22-tutorial-roles.md) | Roles per user, authorization schemes, buttons, pages and menu entries per role, row level security with `meta.has_role()` |
+| 23 | [Tutorial: PDF layouts and documents](guide/23-tutorial-pdf.md) | Report PDFs, report layouts, document templates with a Print button, lines from `json_agg`, mailing and keeping a PDF |
 
 ## Other documents
 

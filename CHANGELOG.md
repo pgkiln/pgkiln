@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Three new tutorials** in the user guide and on the website: hiding, greying out and locking with conditions
+  (chapter 21), buttons and pages per role (chapter 22) and PDF layouts and documents (chapter 23), each built on the
+  Tasks app of chapter 10. The website's sidebar has a *Tutorials* group.
+
 ## [0.128.0] - 2026-11-30
 
 ### Added

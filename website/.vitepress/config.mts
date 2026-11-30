@@ -44,7 +44,8 @@ export default defineConfig({
     sidebar: {
       '/docs/': [
         { text: 'Overview', items: [{ text: 'The user guide', link: '/docs/' }] },
-        group('Getting started', ['installation', 'concepts', 'tutorial', 'from-apex']),
+        group('Getting started', ['installation', 'concepts', 'from-apex']),
+        group('Tutorials', ['tutorial', 'tutorial-conditions', 'tutorial-roles', 'tutorial-pdf']),
         group('Building applications', ['builder', 'pages-and-regions', 'items', 'processing', 'dynamic-actions', 'globalization', 'files', 'mobile']),
         group('Security and data', ['security', 'rest-api', 'rest-data-sources', 'extensions']),
         group('Tools and reference', ['cli', 'ai-agents', 'reference', 'development']),
