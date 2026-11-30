@@ -534,7 +534,7 @@ const DISPLAY_LOCATIONS: Record<string, string> = {
   ON_ERROR_PAGE: 'notification',
 };
 
-const BUTTON_SLOTS = new Set(['create', 'edit', 'change', 'copy', 'help', 'up', 'previous', 'close', 'delete', 'next', 'top_of_region', 'bottom_of_region']);
+const BUTTON_SLOTS = new Set(['create', 'edit', 'change', 'copy', 'help', 'up', 'previous', 'close', 'delete', 'next', 'top_of_region', 'bottom_of_region', 'body']);
 
 const DA_EVENTS: Record<string, string> = {
   change: 'change',

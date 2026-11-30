@@ -178,7 +178,7 @@ export async function designerRoutes(app: FastifyInstance) {
       const buttons = rows.button.filter((b) => b.region_id === r.id);
       // (sprint 77, APEX: region slots; sprint 207, AX-4: APEX's Region Buttons node) one Buttons folder, in it a folder
       // per button position in the layout's order (the header's, the region's own, the bottom bar's)
-      const bySlot = [...TOP_SLOTS, 'region', ...BOTTOM_SLOTS].map((sl) => [sl, buttons.filter((b) => (b.slot ?? 'region') === sl)] as const).filter(([, list]) => list.length);
+      const bySlot = [...TOP_SLOTS, 'body', 'region', ...BOTTOM_SLOTS].map((sl) => [sl, buttons.filter((b) => (b.slot ?? 'region') === sl)] as const).filter(([, list]) => list.length);
       const kids = [...columnsFolder(r), ...(subs.length ? [folder(tx('pd.tree.sub_regions'), subs.map((x, i) => regionLeaf(x, subs[i + 1])))] : []),
         ...(items.length ? [folder(tx('pd.tree.items'), items.map(itemLeaf))] : []),
         ...(bySlot.length ? [folder(tx('pd.tree.buttons'), bySlot.map(([sl, list]) => html`<li data-slot="${sl}"><span class="pd-node pd-folder"><span class="pd-label">${slotLabel(sl)}</span></span><ul>${list.map(buttonLeaf)}</ul></li>`))] : [])];
@@ -285,7 +285,8 @@ export async function designerRoutes(app: FastifyInstance) {
       const at = (sl: string) => mine.filter((b) => (b.slot ?? 'region') === sl);
       const offered = (sl: string) => SLOTTED_TEMPLATES.has(r.template) || at(sl).length > 0;
       const row = (list: string[], cls: string) => html`<div class="pd-slots ${cls}">${list.filter(offered).map((sl) => slot('button', r.id, at(sl), sl))}</div>`;
-      return html`${row(TOP_SLOTS, 'pd-slots-top')}${slot('button', r.id, at('region'), 'region')}${row(BOTTOM_SLOTS, 'pd-slots-bottom')}`;
+      // (sprint 266) Body: among the region's items
+      return html`${row(TOP_SLOTS, 'pd-slots-top')}${offered('body') ? slot('button', r.id, at('body'), 'body') : ''}${slot('button', r.id, at('region'), 'region')}${row(BOTTOM_SLOTS, 'pd-slots-bottom')}`;
     };
     // (172, APEX: the Sub Regions slot) a region's sub regions: a grid of their own inside it, for a container template
     // or when it has sub regions. (sprint 207, AX-4) Other regions have the slot too, shown while a region is dragged

@@ -666,6 +666,7 @@ export const pt: BuilderMessages = {
   'slot.next': 'Próximo',
   'slot.top_of_region': 'Topo da região',
   'slot.bottom_of_region': 'Base da região',
+  'slot.body': 'Entre os itens',
   // the gallery (REGION_LABELS, ITEM_LABELS, BUTTON_LABELS in arrange.ts)
   'gallery.region.report': 'Relatório Interativo',
   'gallery.region.grid': 'Grade Interativa',

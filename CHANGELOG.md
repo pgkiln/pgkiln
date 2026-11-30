@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **A button among the region's items** (sprint 266, migration 211; APEX: Button Position *Body*): button position
+  `body` shows the button among the region's items in sequence order, level with the fields on its row (a date with
+  *Save*, a filter field with *Clear filters* in a report's toolbar). Found comparing the migrated Appsmith
+  applications. HR part 126: page 37 *Request leave* after Reason.
+
 ## [0.127.0] - 2026-11-30
 
 ### Fixed

@@ -669,6 +669,7 @@ export const en = {
   'slot.next': 'Next',
   'slot.top_of_region': 'Top of Region',
   'slot.bottom_of_region': 'Bottom of Region',
+  'slot.body': 'Body',
   // the gallery (REGION_LABELS, ITEM_LABELS, BUTTON_LABELS in arrange.ts)
   'gallery.region.report': 'Interactive Report',
   'gallery.region.grid': 'Interactive Grid',

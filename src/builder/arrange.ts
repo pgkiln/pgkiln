@@ -40,6 +40,8 @@ export const SLOT_LABELS: Record<string, string> = {
   previous: 'Previous', close: 'Close', delete: 'Delete', next: 'Next',
   // (sprint 259) in the region body
   top_of_region: 'Top of Region', bottom_of_region: 'Bottom of Region',
+  // (sprint 266) among the region's items
+  body: 'Body',
 };
 /** The button positions in a region's header and in its bottom bar (previous, close, delete at the left; next at the right). */
 export const TOP_SLOTS = ['create', 'edit', 'change', 'copy', 'help', 'up', 'top_of_region'];
