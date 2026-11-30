@@ -187,6 +187,8 @@ Thanks to RLS the numbers are per user without a `where owner = …`.
 
 ## Where to go next
 
+- More tutorials on this app: [conditions](21-tutorial-conditions.md) (hide, grey out, read-only),
+  [buttons and pages per role](22-tutorial-roles.md) and [PDF layouts and documents](23-tutorial-pdf.md).
 - Put the SQL from steps 1 and 3 in a migration of your own project so it's versioned.
 - Add a `category` column and a faceted search region ([chapter 4](04-pages-and-regions.md#facets-faceted-search)).
 - Add a calendar of due dates: a `calendar` region with `select due_date as start_date, title, id from tasks.task`.
