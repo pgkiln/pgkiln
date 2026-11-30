@@ -1255,10 +1255,7 @@ document.addEventListener('click', async (e) => {
     h.textContent = label;
     pane.append(h);
     if (help) {
-      const p = document.createElement('p');
-      // the help is the server's own (escaped) markup: copy its nodes, links included
-      p.append(...[...help.childNodes].map((n) => n.cloneNode(true)));
-      pane.append(p);
+      pane.append(formatHelp(help));
     } else {
       const p = document.createElement('p');
       p.className = 'muted';
@@ -1286,6 +1283,136 @@ document.addEventListener('click', async (e) => {
     if (document.activeElement?.closest?.('.pe [data-prop]')) return;
     show(e.target.closest?.('.pe [data-prop]'));
   });
+})();
+
+// A property's help, readable: a leading JSON example pretty printed, a "a: … · b: …" catalogue as a list.
+// The help is the server's own (escaped) markup: copied node by node, and only plain text is restructured.
+function formatHelp(help) {
+  const box = document.createElement('div');
+  box.className = 'help-fmt';
+  const para = (nodes) => { const p = document.createElement('p'); p.append(...nodes); box.append(p); };
+  if ([...help.childNodes].some((n) => n.nodeType !== Node.TEXT_NODE)) {
+    para([...help.childNodes].map((n) => n.cloneNode(true)));
+    return box;
+  }
+  let text = help.textContent.trim();
+  if (/^[[{]/.test(text)) {
+    const close = text[0] === '[' ? ']' : '}';
+    for (let i = text.indexOf(close); i > 0; i = text.indexOf(close, i + 1)) {
+      let value;
+      try { value = JSON.parse(text.slice(0, i + 1)); } catch { continue; }
+      const pre = document.createElement('pre');
+      pre.textContent = JSON.stringify(value, null, 2);
+      box.append(pre);
+      text = text.slice(i + 1).replace(/^\s*[—–-]\s*/, '');
+      break;
+    }
+  }
+  const parts = text.split(' · ');
+  if (parts.length < 3) {
+    if (text) para([text]);
+    return box;
+  }
+  // the sentence after the last entry is a note, not an entry
+  const last = parts.pop();
+  const stop = last.indexOf('. ');
+  parts.push(stop > 0 ? last.slice(0, stop) : last);
+  const ul = document.createElement('ul');
+  for (const part of parts) {
+    const li = document.createElement('li');
+    const m = /^([^:]{1,60}): (.+)$/s.exec(part) ?? (/^[\w*!]+( \/ [\w*!]+)*$/.test(part) ? [part, part, ''] : null);
+    if (m) {
+      const b = document.createElement('b');
+      b.textContent = m[1];
+      li.append(b, m[2] ? `: ${m[2]}` : '');
+    } else li.textContent = part;
+    ul.append(li);
+  }
+  box.append(ul);
+  if (stop > 0) para([last.slice(stop + 2)]);
+  return box;
+}
+
+// The property editor: a ? next to a property's label shows its help as a tooltip (hover, focus or click);
+// and a label click on a list opens it, a second click closes it again.
+(() => {
+  const pe = document.querySelector('.pe');
+  if (!pe) return;
+  const tip = document.createElement('div');
+  tip.className = 'pe-tip';
+  tip.id = 'pe-tip';
+  tip.setAttribute('role', 'tooltip');
+  tip.hidden = true;
+  document.body.append(tip);
+  let owner = null;
+  let pinned = false;
+  const hide = () => {
+    owner?.setAttribute('aria-expanded', 'false');
+    owner = null;
+    pinned = false;
+    tip.hidden = true;
+  };
+  const show = (b) => {
+    if (owner === b) return;
+    hide();
+    owner = b;
+    b.setAttribute('aria-expanded', 'true');
+    tip.replaceChildren(formatHelp(b.closest('.field').querySelector(':scope > .help')));
+    tip.hidden = false;
+    const r = b.getBoundingClientRect();
+    const w = tip.offsetWidth;
+    const h = tip.offsetHeight;
+    tip.style.left = `${Math.max(8, Math.min(r.left - 12, innerWidth - w - 8))}px`;
+    tip.style.top = `${r.bottom + 6 + h > innerHeight - 8 ? Math.max(8, r.top - 6 - h) : r.bottom + 6}px`;
+  };
+  for (const help of pe.querySelectorAll('.field > .help')) {
+    const field = help.parentElement;
+    const label = field.querySelector(':scope > .label:not([aria-hidden]), :scope > label.check, :scope > legend.label');
+    if (!label) continue;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pe-info';
+    b.setAttribute('aria-label', `Help: ${label.textContent.trim()}`);
+    b.setAttribute('aria-expanded', 'false');
+    b.setAttribute('aria-controls', 'pe-tip');
+    label.append(b);
+  }
+  pe.addEventListener('pointerover', (e) => { const b = e.target.closest('.pe-info'); if (b && !pinned) show(b); });
+  pe.addEventListener('pointerout', (e) => {
+    const b = e.target.closest('.pe-info');
+    if (b && b === owner && !pinned && !b.contains(e.relatedTarget)) hide();
+  });
+  pe.addEventListener('focusin', (e) => { const b = e.target.closest('.pe-info'); if (b && !pinned) show(b); });
+  pe.addEventListener('focusout', (e) => { if (e.target === owner && !pinned) hide(); });
+  pe.addEventListener('click', (e) => {
+    const b = e.target.closest('.pe-info');
+    if (!b) return;
+    e.preventDefault();
+    if (pinned && owner === b) { hide(); return; }
+    show(b);
+    pinned = true;
+  });
+  document.addEventListener('pointerdown', (e) => { if (pinned && !tip.contains(e.target) && !e.target.closest('.pe-info')) hide(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && owner) hide(); });
+  document.addEventListener('scroll', (e) => { if (owner && e.target !== tip) hide(); }, true);
+
+  // A list's open picker is not visible to script: remember the list a label (or the list itself) opened, so a
+  // second label click closes it instead of opening it again (Chromium opens a list's picker on its label's click).
+  let open = null;
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest?.('label')?.control === open && open) return;
+    const sel = e.target.closest?.('select');
+    open = sel && sel !== open ? sel : null;
+  }, true);
+  pe.addEventListener('click', (e) => {
+    const sel = e.target.closest('label')?.control;
+    if (!(sel instanceof HTMLSelectElement) || e.target.closest('.pe-info')) return;
+    if (open === sel) { e.preventDefault(); open = null; } else open = sel;
+  });
+  const done = (e) => { if (e.target === open) open = null; };
+  pe.addEventListener('change', done);
+  pe.addEventListener('focusout', done);
+  pe.addEventListener('keydown', (e) => { if (['Escape', 'Enter', 'Tab'].includes(e.key)) done(e); });
 })();
 
 // (sprint 73) a proposed value is selected on the first focus, so typing replaces it (data-select-once)

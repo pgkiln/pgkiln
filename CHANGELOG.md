@@ -10,6 +10,15 @@ All notable changes to this project are documented here. The format follows
   (chapter 21), buttons and pages per role (chapter 22) and PDF layouts and documents (chapter 23), each built on the
   Tasks app of chapter 10. The website's sidebar has a *Tutorials* group.
 
+### Changed
+- **Page Designer: a property's help is a tooltip.** Pointing at a property no longer unfolds its help under the field;
+  a **?** next to the label shows it (hover, focus, or click to keep it open; Esc closes it). Long help reads better
+  there and in the Help pane: a JSON example is pretty printed, a catalogue such as the condition types is a list.
+- Property help and the CLI's usage text no longer mention internal sprint numbers.
+
+### Fixed
+- **Page Designer:** a second click on a list's label closes the list it opened, instead of opening it again.
+
 ## [0.128.0] - 2026-11-30
 
 ### Added

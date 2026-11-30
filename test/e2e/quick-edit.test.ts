@@ -84,6 +84,31 @@ describe('quick edit and the help pane (browser)', () => {
     assert.equal(await pane.locator('a', { hasText: 'This component in the guide' }).getAttribute('href'), 'https://pgkiln.vargar.eu/docs/pages-and-regions#static-and-dynamic-content');
     await context.close();
   });
+
+  test('a property\'s help is a tooltip behind its ?, a catalogue of types as a list', async () => {
+    const context = await developer();
+    const page = await context.newPage();
+    const region = await owner.one(`select r.id, r.page_id from meta.region r join meta.page p on p.id = r.page_id join meta.app a on a.id = p.app_id
+                                     where a.alias = 'hr' and p.page_no = 44 and r.title = 'Welcome to HR'`);
+    await page.goto(`${base}/builder/pages/${region.page_id}?c=region-${region.id}`);
+    const field = page.locator('.pe [data-prop="condition_type"]');
+    await field.hover();
+    assert.equal(await field.locator('.help').isVisible(), false, 'pointing at a property does not unfold its help');
+    const tip = page.locator('#pe-tip');
+    await field.locator('.pe-info').hover();
+    assert.equal(await tip.isVisible(), true);
+    assert.equal(await tip.locator('li b', { hasText: 'function_body' }).count(), 1, 'each condition type a list entry, its code in bold');
+    assert.match(await tip.locator('p').last().innerText(), /^Only the SQL types run a query/);
+    if (process.env.PE_SHOT) await page.screenshot({ path: process.env.PE_SHOT });
+    await page.mouse.move(0, 0);
+    assert.equal(await tip.isVisible(), false);
+    await field.locator('.pe-info').click();
+    await page.mouse.move(0, 0);
+    assert.equal(await tip.isVisible(), true, 'a click keeps it open');
+    await page.keyboard.press('Escape');
+    assert.equal(await tip.isVisible(), false);
+    await context.close();
+  });
 });
 
 describe('values kept under pgkiln\'s old name (browser)', () => {
