@@ -5,6 +5,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Document templates laid out like a hand-placed form** (sprint 267): a `<header>` and `<footer>` drawn on every
+  page with `&PAGE.` and `&PAGES.` (the footer replaces the layout's footer and page label); `style="…"` with
+  `font-size`, `color`, `background-color`, `border` / `border-top` / `border-bottom`, `margin-top` /
+  `margin-bottom`, and `height` / `padding` on table rows and cells; `<colgroup><col width>`; `border="1"` for a
+  line around every cell; `class="keep"` to keep a table on one page; an `<img>` with both `width` and `height` at
+  exactly that size. Found redrawing the jsPDF forms of a migrated Appsmith application. HR part 127: the
+  `EMPLOYEE_FORM` template.
+
 ## [0.129.0] - 2026-11-30
 
 ### Added
