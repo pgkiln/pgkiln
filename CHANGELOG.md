@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.130.0] - 2026-12-01
+
 ### Added
 - **Document templates laid out like a hand-placed form** (sprint 267): a `<header>` and `<footer>` drawn on every
   page with `&PAGE.` and `&PAGES.` (the footer replaces the layout's footer and page label); `style="…"` with
