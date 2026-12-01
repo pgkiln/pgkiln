@@ -842,6 +842,47 @@ beside the title, and two signatures side by side:
 
 (`encode(signature, 'base64') as customer_signature` in the query: a signature item's PNG.)
 
+(sprint 267) **A header and footer on every page, sizes, colours and lines.** Enough to redraw a form that was
+placed by hand (a jsPDF or Word form) close to the original:
+
+- A `<header>` at the top level of the template is drawn at the top of every page and a `<footer>` at the bottom;
+  the text starts below the header. In both, `&PAGE.` is the page number and `&PAGES.` the number of pages. A
+  `<footer>` replaces the layout's footer text and page label. (The PDF is drawn twice to know their heights and
+  the number of pages.)
+- `style="…"` on any element, with these properties only: `font-size` (pt), `color` and `background-color`
+  (`#rgb` / `#rrggbb`), `border`, `border-top`, `border-bottom` (`0.5mm solid #000000`, or `none`), `margin-top` /
+  `margin-bottom` (negative too) and, on table rows and cells, `height` (a minimum) and `padding`. Lengths are in
+  pt, mm or px. A `div`'s font size and colour carry over to what's in it, tables included. A paragraph or heading
+  with a background or a border is drawn as a box (a coloured bar with white text: `background-color: #0066cc;
+  color: #ffffff`); a row's or cell's background wins over the layout's heading colour.
+- `<colgroup><col width="30mm">…</colgroup>` sets a table's column widths (otherwise the first row's);
+  `border="1"` draws a line around every cell; `class="keep"` moves the whole table to the next page when it
+  doesn't fit on this one (a signature block with its labels).
+- `<img … width="35mm" height="22mm">`: both sizes draw the image at exactly that size, as jsPDF's `addImage` does.
+
+```html
+<header style="margin-top: -4mm">
+  <table class="plain"><tr>
+    <td width="42mm"><img src="logo" width="35mm" height="22mm"></td>
+    <td align="center"><span style="font-size: 14pt"><b>Sales Ltd</b></span></td>
+    <td width="60mm" align="right">Order {{id}}<br>Sheet: &PAGE.</td></tr></table>
+  <hr style="border-top: 0.5mm solid #000000">
+</header>
+<p style="background-color: #0066cc; color: #ffffff"><b>LINES</b></p>
+<table class="plain">
+  <colgroup><col width="110mm"><col width="40mm"><col></colgroup>
+  <tr style="background-color: #e6e6e6"><td>Product</td><td>Qty</td><td>Unit</td></tr>
+  {{#lines}}<tr><td>{{product}}</td><td>{{qty}}</td><td>{{unit}}</td></tr>{{/lines}}
+</table>
+<table class="plain keep">
+  <tr><td width="60mm"><b>Customer:</b></td></tr>
+  <tr><td style="border: 0.57pt solid #000000; height: 35mm"></td></tr>
+</table>
+<footer><p align="right" style="font-size: 8pt">Page &PAGE. of &PAGES.</p></footer>
+```
+
+The HR sample's `EMPLOYEE_FORM` template (part 127) is laid out this way.
+
 ```html
 <img src="logo" align="right" width="30mm">
 <h1>Invoice {{id}}</h1>

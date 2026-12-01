@@ -6,7 +6,7 @@ import type { FastifyInstance } from 'fastify';
 import '../src/env.ts';
 import { buildApp } from '../src/app.ts';
 import { closePools, owner } from '../src/db.ts';
-import { documentFilename, documentPdf, fillTemplate, parseHtml, TemplateError, templateProblem } from '../src/runtime/document.ts';
+import { documentFilename, documentPdf, fillTemplate, parseHtml, styleOf, TemplateError, templateProblem } from '../src/runtime/document.ts';
 import { BUILT_IN } from '../src/runtime/pdf.ts';
 import { Browser, pdfText } from './helpers.ts';
 
@@ -95,6 +95,56 @@ describe('PDF', () => {
     assert.ok(pages >= 3, `the table runs over pages and the page break adds one (${pages})`);
     assert.ok((text.match(/Name/g) ?? []).length >= pages - 1, 'the table header repeats on every page it runs over');
     assert.doesNotMatch(pdf.toString('latin1'), /evil\.example/, 'no remote images');
+  });
+
+  // (sprint 267) a page header and footer, inline styles, column widths, tables kept on one page
+  test('a <header> and <footer> on every page with &PAGE. and &PAGES., replacing the layout footer', async () => {
+    const rows = Array.from({ length: 150 }, (_, i) => `<tr><td>Line ${i + 1}</td></tr>`).join('');
+    const html = `<header><p align="right">Sheet &PAGE.</p><hr style="border-top: 0.5mm solid #000"></header>
+      <table class="plain">${rows}</table>
+      <footer><p align="right" style="font-size: 8pt">Pagina &PAGE. van &PAGES.</p></footer>`;
+    const pdf = await documentPdf({ html, layout: BUILT_IN, title: 'T', author: 'me', footer: 'Layout footer', pageLabel: (p, n) => `Page ${p} of ${n}` });
+    const text = words(pdf);
+    const pages = (text.match(/Pagina \d+ van/g) ?? []).length;
+    assert.ok(pages >= 3, `the rows run over pages (${pages})`);
+    for (let p = 1; p <= pages; p++) {
+      assert.match(text, new RegExp(`Sheet ${p}(?!\\d)`), `the header on page ${p}`);
+      assert.match(text, new RegExp(`Pagina ${p} van ${pages}(?!\\d)`), `the footer on page ${p} knows the number of pages`);
+    }
+    assert.doesNotMatch(text, /Layout footer|Page 1 of/, 'the template footer replaces the layout footer and page label');
+    assert.match(text, /Line 150/);
+  });
+
+  test('inline styles: sizes, colours, backgrounds, borders, margins, padding, heights; anything else ignored', () => {
+    const el = (style: string, extra: Record<string, string> = {}) => ({ tag: 'td', attrs: { style, ...extra }, children: [] });
+    const mm = 72 / 25.4;
+    assert.deepEqual(styleOf(el('font-size: 14pt; color: #0066cc; background-color: #e6e6e6')), { fontSize: 14, color: '#0066cc', bg: '#e6e6e6' });
+    const b = styleOf(el('border: 0.5mm solid #000000; border-bottom: none; margin-top: -4mm; padding: 2mm; height: 35mm'));
+    assert.ok(Math.abs(b.border!.w - 0.5 * mm) < 1e-9 && b.border!.color === '#000000');
+    assert.equal(b.borderBottom!.w, 0);
+    assert.ok(Math.abs(b.marginTop! + 4 * mm) < 1e-9 && Math.abs(b.padding! - 2 * mm) < 1e-9 && Math.abs(b.height! - 35 * mm) < 1e-9);
+    assert.equal(styleOf(el('', { height: '8mm' })).height! > 0, true, 'the height attribute too');
+    assert.deepEqual(styleOf(el('font-size: 900pt; color: red; background: url(x); position: absolute; height: -3mm')), {},
+      'out of range sizes, colour names, urls and unknown properties are ignored');
+    assert.equal(styleOf(el('margin-top: 99999mm')).marginTop, 400, 'margins are clamped');
+  });
+
+  test('styled blocks and tables, <colgroup> widths, class="keep", border="1" and fixed image sizes draw', async () => {
+    const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==';
+    const filler = Array.from({ length: 52 }, (_, i) => `<p>Filler ${i}</p>`).join('');
+    const html = `<div style="font-size: 11pt"><h3 style="font-size: 13pt; border-bottom: 0.4mm solid #b4b4b4">Section</h3>
+      <p style="background-color: #0066cc; color: #ffffff; margin-bottom: 1mm"><b>BLUE BAR</b></p>
+      <table class="plain"><colgroup><col width="30mm"><col></colgroup>
+        <tr style="background-color: #e6e6e6; padding: 2pt"><td>Label</td><td>Value</td></tr>
+        <tr style="border-bottom: 0.2mm solid #d2d2d2; height: 14mm"><td>Row</td><td><img src="${png}" width="40mm" height="10mm"></td></tr></table>
+      <table border="1"><tr><td>Grid</td><td>Cells</td></tr></table></div>${filler}
+      <table class="plain keep"><tr><td>Sign here</td></tr><tr><td style="border: 0.57pt solid #000; height: 35mm"></td></tr></table>`;
+    const pdf = await documentPdf({ html, layout: BUILT_IN, title: 'T', author: 'me', footer: 'F', pageLabel: (p, n) => `Page ${p} of ${n}` });
+    const text = words(pdf);
+    for (const w of ['Section', 'BLUE BAR', 'Label', 'Value', 'Grid', 'Cells', 'Filler 51', 'Sign here']) assert.match(text, new RegExp(w), w);
+    const lastPage = text.slice(text.lastIndexOf('Filler'));
+    assert.match(lastPage, /Sign here/, 'the kept table follows the filler');
+    assert.ok(text.indexOf('Sign here') > text.indexOf('Page 1 of'), 'class="keep" moved the signature table to the next page');
   });
 });
 

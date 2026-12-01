@@ -30,6 +30,9 @@ import { storedObject } from '../objectstore.ts';
 // drawn between the text around it, a heading is bold at its size.
 // (sprint 253, MG-30) img src="stored:ITEM:key": the file `key` in the object store of the application's file item
 // ITEM (OneDrive / SharePoint, S3), fetched by the server while drawing; a missing or failing one is left out (logged).
+// (sprint 267) A top-level <header> / <footer> on every page (&PAGE., &PAGES.); style="…" with font-size, color,
+// background-color, border(-top/-bottom), margin-top/-bottom, height and padding; <colgroup><col width>, border="1",
+// class="keep" on tables; an <img> with width and height drawn at exactly that size.
 // Anything else is shown as its text.
 
 // ------------------------------------------------------------------ template
@@ -199,7 +202,7 @@ export interface El {
   children: (El | string)[];
 }
 
-const VOID = new Set(['br', 'hr', 'img']);
+const VOID = new Set(['br', 'hr', 'img', 'col']);
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', euro: '€', copy: '©', hellip: '…', ndash: '–', mdash: '—' };
 const decode = (s: string) =>
   s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) =>
@@ -251,7 +254,73 @@ interface Run {
   link?: string;
   /** (sprint 245, MG-26) an image in the text (a table cell, a paragraph): drawn between the lines around it */
   img?: El;
+  /** (sprint 267) style="font-size: 14pt" and style="color: #rrggbb" */
+  pt?: number;
+  color?: string;
 }
+
+// (sprint 267) A small subset of inline CSS, enough to redraw a hand-placed jsPDF form: font-size, color,
+// background-color, border / border-top / border-bottom, margin-top / margin-bottom and height. Lengths in pt
+// (the default), mm or px; colours as #rgb / #rrggbb. Anything else in the attribute is ignored.
+interface Line {
+  w: number;
+  color: string;
+}
+interface Css {
+  fontSize?: number;
+  color?: string;
+  bg?: string;
+  border?: Line;
+  borderTop?: Line;
+  borderBottom?: Line;
+  marginTop?: number;
+  marginBottom?: number;
+  height?: number;
+  padding?: number;
+}
+const COLOR = /^#(?:[0-9a-f]{3}){1,2}$/i;
+/** A length in points: "12", "12pt", "4mm", "16px" (null: not a length). */
+const length = (v: string | undefined): number | null => {
+  const m = /^(-?\d+(?:\.\d+)?)(pt|mm|px)?$/i.exec((v ?? '').trim());
+  if (!m) return null;
+  const n = Number(m[1]);
+  return m[2]?.toLowerCase() === 'mm' ? n * MM : m[2]?.toLowerCase() === 'px' ? n * 0.75 : n;
+};
+/** "0.5mm solid #000": a line (width 0 for "none"); a border without a width is 0.57pt (jsPDF's 0.2 mm), black. */
+const lineOf = (v: string): Line => {
+  const parts = v.trim().split(/\s+/);
+  if (parts.includes('none')) return { w: 0, color: '#000000' };
+  const w = parts.map(length).find((n) => n !== null && n >= 0);
+  return { w: Math.min(w ?? 0.57, 20), color: parts.find((p) => COLOR.test(p)) ?? '#000000' };
+};
+export function styleOf(el: El): Css {
+  const out: Css = {};
+  for (const decl of (el.attrs.style ?? '').split(';')) {
+    const i = decl.indexOf(':');
+    if (i < 0) continue;
+    const prop = decl.slice(0, i).trim().toLowerCase();
+    const value = decl.slice(i + 1).trim();
+    const n = length(value);
+    if (prop === 'font-size' && n !== null && n >= 4 && n <= 72) out.fontSize = n;
+    else if (prop === 'color' && COLOR.test(value)) out.color = value;
+    else if ((prop === 'background-color' || prop === 'background') && COLOR.test(value)) out.bg = value;
+    else if (prop === 'border') out.border = lineOf(value);
+    else if (prop === 'border-top') out.borderTop = lineOf(value);
+    else if (prop === 'border-bottom') out.borderBottom = lineOf(value);
+    else if (prop === 'margin-top' && n !== null) out.marginTop = Math.max(-200, Math.min(n, 400));
+    else if (prop === 'margin-bottom' && n !== null) out.marginBottom = Math.max(-200, Math.min(n, 400));
+    else if (prop === 'height' && n !== null && n > 0) out.height = Math.min(n, 700);
+    else if (prop === 'padding' && n !== null && n >= 0) out.padding = Math.min(n, 60);
+  }
+  const h = length(el.attrs.height);
+  if (out.height === undefined && h !== null && h > 0) out.height = Math.min(h, 700);
+  return out;
+}
+/** The run style with an element's own font-size and color. */
+const withStyle = (el: El, style: Omit<Run, 'text'>): Omit<Run, 'text'> => {
+  const st = styleOf(el);
+  return { ...style, ...(st.fontSize ? { pt: st.fontSize } : {}), ...(st.color ? { color: st.color } : {}) };
+};
 
 const classes = (el: El) => new Set((el.attrs.class ?? '').split(/\s+/).filter(Boolean));
 const alignOf = (el: El, inherited: 'left' | 'center' | 'right' = 'left'): 'left' | 'center' | 'right' => {
@@ -277,7 +346,7 @@ function runsOf(nodes: (El | string)[], style: Omit<Run, 'text'>, out: Run[] = [
       continue;
     }
     const c = classes(n);
-    const s = { ...style };
+    const s = withStyle(n, style);
     if (n.tag === 'b' || n.tag === 'strong' || n.tag === 'th') s.bold = true;
     if (n.tag === 'i' || n.tag === 'em') s.italic = true;
     if (n.tag === 'u') s.underline = true;
@@ -349,23 +418,64 @@ async function storedImages(appId: number | undefined, root: El) {
   return out;
 }
 
+/** (sprint 267) The nodes with &PAGE. and &PAGES. replaced (a page header or footer). */
+const pageText = (nodes: (El | string)[], page: number, pages: number | null): (El | string)[] =>
+  nodes.map((n) =>
+    typeof n === 'string'
+      ? n.replace(/&PAGE\./g, String(page)).replace(/&PAGES\./g, pages === null ? '' : String(pages))
+      : { ...n, children: pageText(n.children, page, pages) },
+  );
+
 /** Draw the filled template as a PDF. */
 export async function documentPdf(input: DocumentInput): Promise<Buffer> {
-  const { layout } = input;
   const tree = parseHtml(input.html);
   const stored = await storedImages(input.appId, tree);
+  // (sprint 267) a <header> or <footer> at the top level is drawn on every page: twice, the first time to know
+  // their heights and the number of pages (&PAGES.)
+  const isChrome = (n: El | string, tag: string): n is El => typeof n !== 'string' && n.tag === tag;
+  const header = tree.children.find((n) => isChrome(n, 'header')) as El | undefined;
+  const footer = tree.children.find((n) => isChrome(n, 'footer')) as El | undefined;
+  const body = { ...tree, children: tree.children.filter((n) => n !== header && n !== footer) };
+  if (!header && !footer) return (await drawDocument(input, body, stored, {})).file;
+  let known = await drawDocument(input, body, stored, { header, footer });
+  // again while the reserved header and footer change the number of pages (at most twice more)
+  for (let pass = 0; pass < 2; pass++) {
+    const next = await drawDocument(input, body, stored, { header, footer, known });
+    if (next.pages === known.pages || pass === 1) return next.file;
+    known = { ...next, headerH: known.headerH, footerH: known.footerH };
+  }
+  return (await drawDocument(input, body, stored, { header, footer, known })).file;
+}
+
+interface Chrome {
+  header?: El;
+  footer?: El;
+  /** what the first pass measured */
+  known?: { pages: number; headerH: number; footerH: number };
+}
+
+async function drawDocument(input: DocumentInput, tree: El, stored: Map<string, Buffer | null>, chrome: Chrome) {
+  const { layout } = input;
   const margin = layout.margin_mm * MM;
   const base = Math.max(layout.font_size, 5) * 1.15; // documents read at a slightly larger size than tables
   const [pw, ph] = PAPER[layout.paper] ?? PAPER.A4;
   const landscape = layout.orientation === 'landscape';
   const [pageW, pageH] = landscape ? [ph, pw] : [pw, ph];
   const usable = pageW - 2 * margin;
-  const footerHeight = base + 8;
-  const bottom = () => pageH - margin - footerHeight;
+  const headerH = chrome.known?.headerH ?? 0;
+  const footerHeight = chrome.footer ? (chrome.known?.footerH ?? base * 1.6) + 8 : base + 8;
+  const top = margin + headerH;
+  // (sprint 267) while a page header or footer is drawn, nothing breaks onto a new page
+  let fixed = false;
+  const bottom = () => (fixed ? Infinity : pageH - margin - footerHeight);
   const doc = new PDFDocument({ size: [pw, ph], layout: landscape ? 'landscape' : 'portrait', margin, bufferPages: true, info: { Title: input.title, Author: input.author, Creator: 'pgkiln' } });
-  // text that runs past the footer goes onto a new page at the top margin
-  doc.page.margins.bottom = margin + footerHeight;
-  doc.on('pageAdded', () => (doc.page.margins.bottom = margin + footerHeight));
+  // text that runs past the footer goes onto a new page below the header
+  const margins = () => {
+    doc.page.margins.bottom = margin + footerHeight;
+    doc.page.margins.top = top;
+  };
+  margins();
+  doc.on('pageAdded', margins);
   const chunks: Buffer[] = [];
   doc.on('data', (b: Buffer) => chunks.push(b));
   const finished = new Promise<void>((resolve, reject) => {
@@ -377,12 +487,14 @@ export async function documentPdf(input: DocumentInput): Promise<Buffer> {
     if (FONT) return doc.font(bold && FONT_BOLD ? FONT_BOLD : FONT);
     return doc.font(bold ? (italic ? 'Helvetica-BoldOblique' : 'Helvetica-Bold') : italic ? 'Helvetica-Oblique' : 'Helvetica');
   };
-  const ensure = (h: number) => {
-    if (doc.y + h > bottom()) {
-      doc.addPage();
-      doc.y = margin;
-    }
+  const newPage = () => {
+    doc.addPage();
+    doc.y = top;
   };
+  const ensure = (h: number) => {
+    if (doc.y + h > bottom()) newPage();
+  };
+  const sizeOf = (r: Run, size: number) => r.pt ?? size * r.scale;
 
   /**
    * Write runs as one paragraph at x with width; continued text keeps the styles inline. (sprint 245, MG-26)
@@ -399,18 +511,18 @@ export async function documentPdf(input: DocumentInput): Promise<Buffer> {
       });
     let at = y;
     for (const line of lines) {
-      const top = at ?? doc.y;
+      const lineTop = at ?? doc.y;
       at = undefined;
       if (!line.length) {
         // an empty line (<br><br>)
-        font(false, false).fontSize(size).text(' ', x, top, { width, lineGap: size * 0.15 });
+        font(false, false).fontSize(size).text(' ', x, lineTop, { width, lineGap: size * 0.15 });
         continue;
       }
       line.forEach((r, i) => {
-        font(r.bold, r.italic).fontSize(size * r.scale).fillColor(r.muted ? '#666666' : r.link ? '#0b57d0' : color);
+        font(r.bold, r.italic).fontSize(sizeOf(r, size)).fillColor(r.muted ? '#666666' : r.link ? '#0b57d0' : (r.color ?? color));
         const opts = { continued: i < line.length - 1, underline: r.underline || !!r.link, align, width, link: r.link ?? null, lineGap: size * 0.15 };
         const text = printable(r.text);
-        if (i === 0) doc.text(text, x, top, opts);
+        if (i === 0) doc.text(text, x, lineTop, opts);
         else doc.text(text, opts);
       });
     }
@@ -433,19 +545,23 @@ export async function documentPdf(input: DocumentInput): Promise<Buffer> {
     const w = Math.max(1, Math.min(wAttr ? (wAttr[2] === '%' ? (Number(wAttr[1]) / 100) * width : wAttr[2] === 'mm' ? Number(wAttr[1]) * MM : Number(wAttr[1]) * 0.75) : layout.logo_width_mm * MM, width));
     try {
       const img = (doc as unknown as { openImage(src: Buffer): { width: number; height: number } }).openImage(data);
-      return { img, w, h: (img.height / img.width) * w };
+      // (sprint 267) height="22mm" with a width: the image at exactly that size, as jsPDF's addImage(x, y, w, h)
+      const hAttr = length(el.attrs.height);
+      return { img, w, h: hAttr && hAttr > 0 && el.attrs.width ? Math.min(hAttr, 700) : (img.height / img.width) * w };
     } catch {
       // not a PNG/JPEG: left out
       return null;
     }
   };
+  const put = (p: Picture, x: number, y: number) =>
+    doc.image(p.img as unknown as Buffer, x, y, Math.abs(p.h - (p.img.height / p.img.width) * p.w) > 0.5 ? { width: p.w, height: p.h } : { width: p.w });
 
   const image = (el: El, x: number, width: number, align: 'left' | 'center' | 'right') => {
     const p = picture(el, width);
     if (!p) return;
     ensure(p.h);
     const ix = align === 'right' ? x + width - p.w : align === 'center' ? x + (width - p.w) / 2 : x;
-    doc.image(p.img as unknown as Buffer, ix, doc.y, { width: p.w });
+    put(p, ix, doc.y);
     doc.y += p.h + base * 0.4;
   };
 
@@ -461,7 +577,7 @@ export async function documentPdf(input: DocumentInput): Promise<Buffer> {
       if (tidy(text).length) {
         const bold = text.some((r) => r.bold);
         // (measured at the largest size of the text: a heading in a cell)
-        font(bold, false).fontSize(size * Math.max(1, ...text.map((r) => r.scale)));
+        font(bold, false).fontSize(Math.max(size, ...text.map((r) => sizeOf(r, size))));
         parts.push({ runs: text, h: doc.heightOfString(printable(plain(text)) || ' ', { width, lineGap: size * 0.15 }) });
       }
       text = [];
@@ -491,7 +607,7 @@ export async function documentPdf(input: DocumentInput): Promise<Buffer> {
         const total = p.pics.reduce((a, q) => a + q.w, 0) + GAP * (p.pics.length - 1);
         let ix = align === 'right' ? x + width - total : align === 'center' ? x + (width - total) / 2 : x;
         for (const q of p.pics) {
-          doc.image(q.img as unknown as Buffer, ix, y, { width: q.w });
+          put(q, ix, y);
           ix += q.w + GAP;
         }
       }
@@ -500,71 +616,106 @@ export async function documentPdf(input: DocumentInput): Promise<Buffer> {
     doc.x = x;
     doc.y = y - (parts.length ? GAP : 0);
   };
+  const plainStyle = { bold: false, italic: false, underline: false, muted: false, scale: 1 };
+  const hline = (x: number, y: number, width: number, l: Line) => {
+    if (l.w > 0) doc.moveTo(x, y).lineTo(x + width, y).lineWidth(l.w).strokeColor(l.color).stroke();
+  };
 
-  const table = (el: El, x: number, width: number) => {
-    const rows: { cells: El[]; head: boolean }[] = [];
+  const table = (el: El, x: number, width: number, inherited: Omit<Run, 'text'> = plainStyle) => {
+    const rows: { tr: El | null; cells: El[]; head: boolean }[] = [];
     const collect = (e: El, head: boolean) => {
       for (const c of e.children)
         if (typeof c !== 'string') {
-          if (c.tag === 'tr') rows.push({ cells: c.children.filter((k): k is El => typeof k !== 'string' && (k.tag === 'td' || k.tag === 'th')), head: head || c.children.every((k) => typeof k === 'string' || k.tag === 'th') });
+          if (c.tag === 'tr') rows.push({ tr: c, cells: c.children.filter((k): k is El => typeof k !== 'string' && (k.tag === 'td' || k.tag === 'th')), head: head || c.children.every((k) => typeof k === 'string' || k.tag === 'th') });
           else if (c.tag === 'thead') collect(c, true);
           else if (c.tag === 'tbody' || c.tag === 'tfoot') collect(c, false);
         }
     };
     collect(el, false);
+    // (sprint 267) <colgroup><col width="30mm">…</colgroup>: the column widths, instead of the first row's
+    const cols = el.children.flatMap((c) => (typeof c !== 'string' && c.tag === 'colgroup' ? c.children : [c])).filter((c): c is El => typeof c !== 'string' && c.tag === 'col');
     if (!rows.length) return;
     const lines = !classes(el).has('plain');
+    // (sprint 267) border="1": a line around every cell (jsPDF's rect per cell); its value is the width in pt
+    const gridW = Number(el.attrs.border) > 0 ? Math.min(Number(el.attrs.border), 5) * 0.57 : 0;
     const ncols = Math.max(...rows.map((r) => r.cells.reduce((n, c) => n + Math.max(1, Math.min(Number(c.attrs.colspan) || 1, 20)), 0)));
     // widths from the first row's width="30%" / "40mm", the rest shared
-    const fixed: (number | null)[] = Array(ncols).fill(null);
+    const fixedW: (number | null)[] = Array(ncols).fill(null);
     let ci = 0;
-    for (const c of rows[0].cells) {
+    for (const c of cols.length ? cols : rows[0].cells) {
       const m = /^(\d+(?:\.\d+)?)(%|mm)?$/.exec(c.attrs.width ?? '');
-      if (m && (Number(c.attrs.colspan) || 1) === 1) fixed[ci] = m[2] === 'mm' ? Number(m[1]) * MM : (Number(m[1]) / 100) * width;
+      if (m && (Number(c.attrs.colspan) || 1) === 1) fixedW[ci] = m[2] === 'mm' ? Number(m[1]) * MM : (Number(m[1]) / 100) * width;
       ci += Math.max(1, Number(c.attrs.colspan) || 1);
     }
-    const fixedTotal = fixed.reduce<number>((a, w) => a + (w ?? 0), 0);
-    const free = fixed.filter((w) => w === null).length;
+    const fixedTotal = fixedW.reduce<number>((a, w) => a + (w ?? 0), 0);
+    const free = fixedW.filter((w) => w === null).length;
     const share = free ? Math.max(width - fixedTotal, 20 * free) / free : 0;
-    let widths = fixed.map((w) => w ?? share);
+    let widths = fixedW.map((w) => w ?? share);
     const sum = widths.reduce((a, b) => a + b, 0);
     if (sum > width) widths = widths.map((w) => (w * width) / sum);
+    const total = widths.reduce((a, b) => a + b, 0);
     const headRows = rows.filter((r, i) => r.head && rows.slice(0, i).every((p) => p.head));
 
-    const layoutRow = (r: { cells: El[]; head: boolean }) => {
+    const layoutRow = (r: (typeof rows)[number]) => {
       let col = 0;
+      const tableStyle = withStyle(el, { ...inherited, bold: r.head });
+      const rowStyle = r.tr ? withStyle(r.tr, tableStyle) : tableStyle;
       return r.cells.map((c) => {
         const span = Math.max(1, Math.min(Number(c.attrs.colspan) || 1, ncols - col));
         const w = widths.slice(col, col + span).reduce((a, b) => a + b, 0);
         const cx = x + widths.slice(0, col).reduce((a, b) => a + b, 0);
         col += span;
-        const runs = runsOf(c.children, { bold: c.tag === 'th' || r.head, italic: false, underline: false, muted: false, scale: 1 });
-        const align = alignOf(c, c.tag === 'th' && !r.head ? 'left' : 'left');
+        const runs = runsOf(c.children, withStyle(c, { ...rowStyle, bold: c.tag === 'th' || r.head }));
+        const align = alignOf(c, 'left');
         // (sprint 245, MG-26) the cell's text and images
-        const parts = partsOf(runs, w - 2 * PAD, base);
+        // (sprint 267) style="padding: 2mm" on the cell or its row
+        const st = styleOf(c);
+        const pad = st.padding ?? (r.tr ? styleOf(r.tr).padding : undefined) ?? PAD;
+        const parts = partsOf(runs, w - 2 * pad, base);
         font(c.tag === 'th' || r.head, false).fontSize(base);
-        const h = (parts.length ? partsHeight(parts) : doc.heightOfString(' ', { width: w - 2 * PAD, lineGap: base * 0.15 })) + 2 * PAD;
-        return { parts, cx, w, align, h };
+        const h = Math.max((parts.length ? partsHeight(parts) : doc.heightOfString(' ', { width: w - 2 * pad, lineGap: base * 0.15 })) + 2 * pad, st.height ?? 0);
+        return { parts, cx, w, align, h, st, pad };
       });
     };
-    const drawRow = (r: { cells: El[]; head: boolean }) => {
+    const drawRow = (r: (typeof rows)[number]) => {
       const cells = layoutRow(r);
-      const h = Math.max(base + 2 * PAD, ...cells.map((c) => c.h));
+      const rst = r.tr ? styleOf(r.tr) : {};
+      const h = Math.max(base + 2 * PAD, rst.height ?? 0, ...cells.map((c) => c.h));
+      // (sprint 267) a row's or a cell's own background wins over the heading colour
+      const rowBg = rst.bg ?? (r.head && lines ? layout.heading_color : undefined);
       return {
         h,
         draw: (y: number) => {
-          if (r.head && lines) doc.rect(x, y, widths.reduce((a, b) => a + b, 0), h).fill(layout.heading_color);
-          for (const c of cells) drawParts(c.parts, c.cx + PAD, y + PAD, c.w - 2 * PAD, base, c.align, r.head && lines ? textOn(layout.heading_color, layout.text_color) : layout.text_color);
-          if (lines) doc.moveTo(x, y + h).lineTo(x + widths.reduce((a, b) => a + b, 0), y + h).lineWidth(0.4).strokeColor('#c9ced6').stroke();
+          if (rowBg) doc.rect(x, y, total, h).fill(rowBg);
+          for (const c of cells) {
+            const bg = c.st.bg ?? rowBg;
+            if (c.st.bg) doc.rect(c.cx, y, c.w, h).fill(c.st.bg);
+            drawParts(c.parts, c.cx + c.pad, y + c.pad, c.w - 2 * c.pad, base, c.align, bg ? textOn(bg, layout.text_color) : layout.text_color);
+            if (gridW) doc.rect(c.cx, y, c.w, h).lineWidth(gridW).strokeColor('#000000').stroke();
+            if (c.st.border && c.st.border.w > 0) doc.rect(c.cx, y, c.w, h).lineWidth(c.st.border.w).strokeColor(c.st.border.color).stroke();
+            if (c.st.borderBottom) hline(c.cx, y + h, c.w, c.st.borderBottom);
+            if (c.st.borderTop) hline(c.cx, y, c.w, c.st.borderTop);
+          }
+          if (rst.borderTop) hline(x, y, total, rst.borderTop);
+          if (rst.borderBottom) hline(x, y + h, total, rst.borderBottom);
+          else if (lines && !gridW) doc.moveTo(x, y + h).lineTo(x + total, y + h).lineWidth(0.4).strokeColor('#c9ced6').stroke();
         },
       };
     };
     let y = doc.y;
+    // (sprint 267) class="keep": the table on a new page when the rest of this one is too short for it
+    if (classes(el).has('keep')) {
+      const all = rows.reduce((a, r) => a + drawRow(r).h, 0);
+      if (y + all > bottom() && top + all <= bottom()) {
+        newPage();
+        y = doc.y;
+      }
+    }
     rows.forEach((r) => {
       const row = drawRow(r);
       if (y + row.h > bottom()) {
-        doc.addPage();
-        y = margin;
+        newPage();
+        y = doc.y;
         // the header rows again on the new page
         if (!headRows.includes(r))
           for (const hr of headRows) {
@@ -580,7 +731,7 @@ export async function documentPdf(input: DocumentInput): Promise<Buffer> {
     doc.y = y + base * 0.6;
   };
 
-  const block = (nodes: (El | string)[], x: number, width: number, align: 'left' | 'center' | 'right') => {
+  const block = (nodes: (El | string)[], x: number, width: number, align: 'left' | 'center' | 'right', inherited: Omit<Run, 'text'> = plainStyle) => {
     /** (sprint 245) a paragraph with images in it: part by part, each on a new page when it doesn't fit */
     const para = (runs: Run[], a: 'left' | 'center' | 'right') => {
       for (const p of partsOf(runs, width, base)) {
@@ -589,9 +740,30 @@ export async function documentPdf(input: DocumentInput): Promise<Buffer> {
         doc.y += GAP;
       }
     };
+    /** (sprint 267) a paragraph or heading with a background, a border or lines above or below */
+    const boxed = (runs: Run[], size: number, a: 'left' | 'center' | 'right', st: Css) => {
+      const pad = st.bg || (st.border && st.border.w > 0) ? PAD : 0;
+      const parts = partsOf(runs, width - 2 * pad, size);
+      const h = Math.max((parts.length ? partsHeight(parts) : 0) + 2 * pad, st.height ?? 0);
+      ensure(h + (st.borderTop?.w ?? 0) + (st.borderBottom?.w ?? 0) + 4);
+      if (st.borderTop) {
+        hline(x, doc.y, width, st.borderTop);
+        doc.y += st.borderTop.w + 2;
+      }
+      const y = doc.y;
+      if (st.bg) doc.rect(x, y, width, h).fill(st.bg);
+      if (st.border && st.border.w > 0) doc.rect(x, y, width, h).lineWidth(st.border.w).strokeColor(st.border.color).stroke();
+      drawParts(parts, x + pad, y + pad, width - 2 * pad, size, a, st.bg ? textOn(st.bg, layout.text_color) : layout.text_color);
+      doc.y = y + h;
+      if (st.borderBottom) {
+        doc.y += 2;
+        hline(x, doc.y, width, st.borderBottom);
+        doc.y += st.borderBottom.w;
+      }
+    };
     let pending: (El | string)[] = [];
     const flush = () => {
-      const runs = runsOf(pending, { bold: false, italic: false, underline: false, muted: false, scale: 1 });
+      const runs = runsOf(pending, inherited);
       pending = [];
       if (!tidy(runs).length) return;
       ensure(base * 1.4);
@@ -606,31 +778,36 @@ export async function documentPdf(input: DocumentInput): Promise<Buffer> {
       flush();
       const c = classes(n);
       if (c.has('page-break')) {
-        doc.addPage();
-        doc.y = margin;
+        newPage();
         if (n.tag === 'hr') continue;
       }
       const a = alignOf(n, align);
+      const st = styleOf(n);
+      const decorated = !!(st.bg || st.border || st.borderTop || st.borderBottom);
+      if (st.marginTop) doc.y += st.marginTop;
       switch (n.tag) {
         case 'h1':
         case 'h2':
         case 'h3':
         case 'h4': {
-          const size = base * HEADING[n.tag];
+          const size = st.fontSize ?? base * HEADING[n.tag];
+          const runs = runsOf(n.children, { ...withStyle(n, { ...inherited, bold: true }), pt: undefined });
           ensure(size * 2.4);
-          doc.y += n.tag === 'h1' ? 0 : size * 0.3;
-          writeRuns(runsOf(n.children, { bold: true, italic: false, underline: false, muted: false, scale: 1 }), x, width, size, a);
-          doc.y += size * 0.35;
+          doc.y += n.tag === 'h1' || st.marginTop !== undefined ? 0 : size * 0.3;
+          if (decorated) boxed(runs, size, a, st);
+          else writeRuns(runs, x, width, size, a, st.color ?? layout.text_color);
+          doc.y += st.marginBottom !== undefined ? 0 : size * 0.35;
           break;
         }
         case 'p': {
-          const runs = runsOf(n.children, { bold: false, italic: false, underline: false, muted: c.has('muted'), scale: 1 });
-          if (runs.some((r) => r.img)) para(runs, a);
+          const runs = runsOf(n.children, withStyle(n, { ...inherited, muted: inherited.muted || c.has('muted') }));
+          if (decorated) boxed(runs, base, a, st);
+          else if (runs.some((r) => r.img)) para(runs, a);
           else {
             ensure(base * 1.4);
             writeRuns(runs, x, width, base, a);
           }
-          doc.y += base * 0.6;
+          doc.y += st.marginBottom !== undefined ? 0 : base * 0.6;
           break;
         }
         case 'ul':
@@ -644,53 +821,73 @@ export async function documentPdf(input: DocumentInput): Promise<Buffer> {
             font(false, false).fontSize(base).fillColor(layout.text_color).text(n.tag === 'ol' ? `${i}.` : '•', x + 4, y, { width: 14, align: 'right' });
             doc.y = y;
             const inner = li.children.some((k) => typeof k !== 'string' && BLOCK.has(k.tag));
-            if (inner) block(li.children, x + 22, width - 22, a);
-            else writeRuns(runsOf(li.children, { bold: false, italic: false, underline: false, muted: false, scale: 1 }), x + 22, width - 22, base, a, layout.text_color, y);
+            if (inner) block(li.children, x + 22, width - 22, a, withStyle(n, inherited));
+            else writeRuns(runsOf(li.children, withStyle(n, inherited)), x + 22, width - 22, base, a, layout.text_color, y);
             doc.y += base * 0.25;
           }
           doc.y += base * 0.4;
           break;
         }
-        case 'hr':
+        case 'hr': {
+          // (sprint 267) style="border-top: 0.5mm solid #000": its width and colour
+          const l = st.borderTop ?? st.border ?? { w: 0.6, color: '#c9ced6' };
           ensure(base);
-          doc.moveTo(x, doc.y + 2).lineTo(x + width, doc.y + 2).lineWidth(0.6).strokeColor('#c9ced6').stroke();
-          doc.y += base * 0.8;
+          hline(x, doc.y + 2, width, l);
+          doc.y += st.marginBottom !== undefined ? 2 + l.w : base * 0.8;
           break;
+        }
         case 'img':
           image(n, x, width, a);
           break;
         case 'table':
-          table(n, x, width);
+          table(n, x, width, inherited);
           break;
         case 'blockquote':
-          block(n.children, x + 18, width - 18, a);
+          block(n.children, x + 18, width - 18, a, withStyle(n, inherited));
           break;
         default:
-          // div, section, li outside a list, …: their content, in order
-          block(n.children, x, width, a);
+          // div, section, li outside a list, …: their content, in order (and their font-size / color)
+          block(n.children, x, width, a, withStyle(n, inherited));
       }
+      if (st.marginBottom) doc.y += st.marginBottom;
     }
     flush();
   };
 
-  doc.y = margin;
+  doc.y = top;
   block(tree.children, margin, usable, 'left');
 
-  // the footer on every page: the layout's footer text and "page n of m"
+  // the page header and footer on every page: a <header> / <footer> of the template, or the layout's footer text
+  // and "page n of m"
   const range = doc.bufferedPageRange();
+  let headerMeasured = 0;
+  let footerMeasured = 0;
+  fixed = true;
   for (let i = 0; i < range.count; i++) {
     doc.switchToPage(i);
     const saved = doc.page.margins.bottom;
     doc.page.margins.bottom = 0;
-    font(false, false).fontSize(Math.max(layout.font_size - 1, 5)).fillColor('#777777');
-    const fy = pageH - margin - footerHeight + 8;
-    doc.text(printable(input.footer.replace(/\s*\n\s*/g, ' ')), margin, fy, { width: usable * 0.7, lineBreak: false, ellipsis: true });
-    doc.text(input.pageLabel(i + 1, range.count), margin + usable * 0.7, fy, { width: usable * 0.3, align: 'right', lineBreak: false });
+    if (chrome.header) {
+      doc.y = margin;
+      block(pageText(chrome.header.children, i + 1, chrome.known?.pages ?? null), margin, usable, 'left');
+      headerMeasured = Math.max(headerMeasured, doc.y - margin);
+    }
+    if (chrome.footer) {
+      const fy = pageH - margin - footerHeight + 8;
+      doc.y = fy;
+      block(pageText(chrome.footer.children, i + 1, chrome.known?.pages ?? range.count), margin, usable, 'left');
+      footerMeasured = Math.max(footerMeasured, doc.y - fy);
+    } else {
+      font(false, false).fontSize(Math.max(layout.font_size - 1, 5)).fillColor('#777777');
+      const fy = pageH - margin - footerHeight + 8;
+      doc.text(printable(input.footer.replace(/\s*\n\s*/g, ' ')), margin, fy, { width: usable * 0.7, lineBreak: false, ellipsis: true });
+      doc.text(input.pageLabel(i + 1, range.count), margin + usable * 0.7, fy, { width: usable * 0.3, align: 'right', lineBreak: false });
+    }
     doc.page.margins.bottom = saved;
   }
   doc.end();
   await finished;
-  return Buffer.concat(chunks);
+  return { file: Buffer.concat(chunks), pages: range.count, headerH: headerMeasured, footerH: footerMeasured };
 }
 
 
