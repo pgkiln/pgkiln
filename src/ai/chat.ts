@@ -118,7 +118,9 @@ async function metered<T extends { model: string; input: number; output: number 
 const TOO_MANY_ROUNDS = 'The assistant needed more steps than it may take for one question: ask a simpler question, or start a new conversation.';
 
 async function claudeChat(s: AiService, limits: Parameters<typeof metered>[1], req: ChatRequest, info: ChatInfo): Promise<ChatResult> {
-  const client = new Anthropic({ apiKey: serviceKey(s), authToken: null, baseURL: baseUrlFor(s), timeout: s.timeout_s * 1000, maxRetries: 1 });
+  const key = serviceKey(s);
+  // X-Api-Key as before SDK 1.x (which sends Authorization: Bearer): a proxy at a custom base URL may read it
+  const client = new Anthropic({ apiKey: key, authToken: null, defaultHeaders: { 'X-Api-Key': key, Authorization: null }, baseURL: baseUrlFor(s), timeout: s.timeout_s * 1000, maxRetries: 1 });
   const messages = [...(req.history as Anthropic.Beta.BetaMessageParam[]), { role: 'user', content: req.message } as Anthropic.Beta.BetaMessageParam];
   const tools: Anthropic.Beta.BetaTool[] = req.tools.map((t) => ({
     name: t.name, description: t.description, strict: true, input_schema: t.parameters as Anthropic.Beta.BetaTool.InputSchema,

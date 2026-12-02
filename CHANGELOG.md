@@ -14,6 +14,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 - Node.js 22 or later is required (`engines`); Node.js 20 is past end of life.
+- **@anthropic-ai/sdk 1.x** (from 0.131): Claude requests use API version `2026-10-21`. pgkiln sends no
+  sampling parameters, so requests are unchanged; the key still goes in the `X-Api-Key` header (SDK 1.x would
+  send `Authorization: Bearer`), so a gateway behind a Claude service's base URL keeps working.
+- **@fastify/static 11**: files under `public/` whose name starts with a dot are no longer served (there are none).
+- **pdfkit 0.21** (bug fixes in text wrapping, gradients and standard-font spaces) and **zxing-wasm 3.1.8**.
 
 ## [0.130.0] - 2026-12-01
 
