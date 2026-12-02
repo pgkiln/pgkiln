@@ -19,6 +19,8 @@ export class ClaudeProvider implements AiProvider {
       apiKey: conf.apiKey,
       // never an ANTHROPIC_AUTH_TOKEN or a local profile: only the service's (or the server's) key
       authToken: null,
+      // SDK 1.x sends the key as Authorization: Bearer; keep X-Api-Key, which proxies in front of a custom base URL may read
+      defaultHeaders: { 'X-Api-Key': conf.apiKey, Authorization: null },
       baseURL: conf.baseUrl || undefined,
       timeout: conf.timeoutMs,
       maxRetries: 1,

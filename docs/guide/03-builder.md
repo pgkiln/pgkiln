@@ -2406,7 +2406,8 @@ large language model services of this installation. A service has:
   service don't go through `PGKILN_REST_ALLOWED_HOSTS`: only administrators set this URL), or
   (sprint 141) a **remote server** of any workspace plus a path (the service's page, *Remote server*):
   the service then calls the server's URL of the moment, so moving the endpoint changes one value. The
-  API key is sent to that URL: choose a server whose workspace administrators you trust with it;
+  API key is sent to that URL: choose a server whose workspace administrators you trust with it. A
+  Claude service sends the key in the `X-Api-Key` header, an OpenAI service as `Authorization: Bearer`;
 - the **API key**: stored encrypted with `PGKILN_SECRET_KEY`, write-only (never shown again, never
   exported or logged, not readable by applications, never sent to the browser). Without one the
   server's `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` or `OPENAI_COMPATIBLE_API_KEY`

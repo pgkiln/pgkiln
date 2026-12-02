@@ -61,11 +61,11 @@
     "test:e2e": "tsx --test --test-concurrency=1 test/e2e/*.test.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.131.0",
+    "@anthropic-ai/sdk": "^1.16.0",
     "@fastify/cookie": "^11.1.2",
     "@fastify/formbody": "^9.0.0",
     "@fastify/multipart": "^10.1.2",
-    "@fastify/static": "^10.1.5",
+    "@fastify/static": "^11.0.0",
     "@node-saml/node-saml": "^5.1.0",
     "fastify": "^5.12.8",
     "fflate": "^0.8.3",
@@ -75,12 +75,12 @@
     "lucide-static": "^1.52.0",
     "nodemailer": "^10.6.2",
     "openai": "^7.28.0",
-    "pdfkit": "^0.20.2",
+    "pdfkit": "^0.21.0",
     "pg": "^8.23.0",
     "read-excel-file": "^9.3.10",
     "tsx": "^4.23.15",
     "yaml": "^2.9.1",
-    "zxing-wasm": "3.1.7"
+    "zxing-wasm": "^3.1.8"
   },
   "devDependencies": {
     "@types/node": "^26.6.3",
