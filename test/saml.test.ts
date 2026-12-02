@@ -158,7 +158,7 @@ describe('SAML sign-in', () => {
       ['unsigned', (requestId) => response({ requestId, key: null, groups: ['saml-managers'] }), /Invalid signature/],
       ['signed by another key', (requestId) => response({ requestId, key: attacker.key, cert: attacker.cert, groups: ['saml-managers'] }), /Invalid signature/],
       ['other audience', (requestId) => response({ requestId, audience: 'urn:someone-else', groups: ['saml-managers'] }), /audience mismatch/],
-      ['other issuer', (requestId) => response({ requestId, issuer: 'urn:evil-idp', groups: ['saml-managers'] }), /comes from urn:evil-idp/],
+      ['other issuer', (requestId) => response({ requestId, issuer: 'urn:evil-idp', groups: ['saml-managers'] }), /comes from urn:evil-idp|Unknown SAML issuer\. Expected: urn:mock-idp Received: urn:evil-idp/],
       ['expired', (requestId) => response({ requestId, notOnOrAfter: new Date(Date.now() - 10 * 60_000), groups: ['saml-managers'] }), /No valid subject confirmation/],
       ['answers another request', () => response({ requestId: '_not-our-request', groups: ['saml-managers'] }), /InResponseTo is not valid/],
     ];

@@ -97,7 +97,7 @@ describe('sprint 138 AP-5: Utilities', () => {
     const all = (await b.get('/builder/icons')).body;
     assert.match(all, /<code>truck<\/code>/);
     const found = (await b.get('/builder/icons?q=bicycle')).body;
-    assert.match(found, /<code>bike<\/code>|<code>bicycle<\/code>/);
+    assert.match(found, /<code>(bike|bicycle|person-cycling)<\/code>/);
     assert.match((await b.get('/builder/icons?q=%3Cscript%3E')).body, /&lt;script&gt;/);
   });
 });

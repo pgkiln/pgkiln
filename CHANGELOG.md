@@ -5,6 +5,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+- Dependency updates for six advisories reported by `npm audit` (one low, five moderate): **nodemailer** 10.6.2
+  (address parser could add recipients a header does not name; slow SMTP AUTH regex), **yaml** 2.9.1 (stack overflow
+  on deeply nested collections), **fastify** 5.12.8 (header validation bypass), and transitive **fast-uri**, **glob**
+  and **minimatch**. The package's minimum versions of nodemailer, yaml and fastify are raised to the fixed releases.
+  Other dependencies take their latest compatible minor and patch releases.
+
+### Changed
+- Node.js 22 or later is required (`engines`); Node.js 20 is past end of life.
+
 ## [0.130.0] - 2026-12-01
 
 ### Added
