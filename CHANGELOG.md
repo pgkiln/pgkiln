@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.131.0] - 2026-12-02
+
 ### Security
 - Dependency updates for six advisories reported by `npm audit` (one low, five moderate): **nodemailer** 10.6.2
   (address parser could add recipients a header does not name; slow SMTP AUTH regex), **yaml** 2.9.1 (stack overflow
