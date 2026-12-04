@@ -72,6 +72,8 @@ export const KEPT = ['app_access', 'api_client', 'session', 'sso_pending',
   'push_key', 'push_subscription', 'push_message',
   // (082) the application's backups, (084) users' feedback
   'app_backup', 'feedback',
+  // (sprint 271) the application's database scripts that ran here (pgkiln scripts)
+  'app_script',
   // (081) the mail service an application sends through, and its queued and sent mail
   'app_mail_service', 'mail_queue',
   // (086) users' preferences

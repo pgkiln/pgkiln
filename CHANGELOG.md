@@ -5,6 +5,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **An application's database scripts** (sprint 271, migration 213): `pgkiln scripts <alias> <dir>` lists the
+  application's own scripts (`db/NNN_*.sql` in its repository) as ran, pending or changed on this database
+  (`meta.app_script`); `--run` runs the pending ones in order, each in a transaction with its record, stopping at
+  the first that fails; `--baseline` records them as run without running them. `pgkiln import <repo>/app` warns
+  about scripts in `<repo>/db` that did not run here. A changed script that ran is reported, never run again.
+- **`pgkiln deploy <repo>`** (sprint 272): a repository's application in one step: the pending scripts of
+  `<repo>/db`, then `import <repo>/app --replace --check`; a failing script stops it before the import, and the
+  backup of the replaced version notes the git commit (`deploy of 1a2b3c4`). `--dry-run` lists the scripts and
+  checks the import, changing nothing.
+
 ## [0.133.0] - 2026-12-04
 
 ### Added

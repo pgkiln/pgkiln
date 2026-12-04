@@ -49,6 +49,8 @@ any (see [what is not exported](03-builder.md#export-format)).
 | `pgkiln diff <alias> <path> [--name-only \| --quiet]` | What differs between the application in the database and a directory (or JSON file, or zip) |
 | `pgkiln advise <path\|alias> [--offline] [--format text\|json\|sarif] [--fail-on error\|warning\|info\|never] [-o <file>] [--base <dir>]` | (0.77) The [Advisor](03-builder.md#advisor) for CI: an export is imported into a transaction that is always rolled back and checked there; an alias checks the application in the database. `--offline` checks an export's files without a database. SARIF points each finding at its file, so pull requests get annotations. Exit code 1 from `--fail-on` (default `error`) ([below](#pgkiln-advise-in-ci)) |
 | `pgkiln working-copy list\|create\|compare\|merge\|refresh\|delete <alias> [<name>] [--prefer copy\|main] [--take <component>]… [--as <developer>]` | (0.77) [Working copies](03-builder.md#working-copies) from the command line ([below](#working-copies-and-locks)) |
+| `pgkiln scripts <alias> <dir> [--run \| --baseline]` | (sprint 271) An application's **own database scripts** (`db/NNN_*.sql` beside its files): which ran on this database, and `--run` runs the others in order ([below](#an-applications-database-scripts)) |
+| `pgkiln deploy <repo> [--alias <alias>] [--commit <sha>] [--dry-run]` | (sprint 272) **Deploys a repository** in one step: the pending scripts of `<repo>/db`, then `import --replace --check` of `<repo>/app`; the backup notes the git commit ([below](#deploying-a-repository)) |
 | `pgkiln lock <alias> [--page <n>] [--note <text>]` / `pgkiln unlock <alias> [--page <n>] [--force]` | (0.77) The builder's application and page locks; another developer's lock is broken only with `--force` (logged) |
 | `pgkiln ddl <schema> [--no-comments] [--no-grants] [--out <file>]` | The DDL of a schema's objects, in an order that runs (as SQL Workshop → DDL, [chapter 3](03-builder.md#sql-workshop)) |
 | `pgkiln compare <source> <target> [--script]` | Compares two schemas: `+` only in the source, `-` only in the target, `~` different; exit code 1 when they differ. `--script` writes the script that makes the target like the source (drops commented out); nothing is run |
@@ -312,6 +314,61 @@ pgkiln export hr --format dir --out apps/hr     # in development, after changes 
 git diff apps/hr                                 # review, commit, open a pull request
 pgkiln diff hr apps/hr                           # on the target: what would change (exit code 1)
 pgkiln import apps/hr --replace                  # deploy
+```
+
+### An application's database scripts
+
+(sprint 271) An application's tables, functions and grants are ordinary PostgreSQL objects, kept in its repository
+as numbered scripts beside its files: `<repo>/app` holds the application, `<repo>/db/001_schema.sql`,
+`<repo>/db/002_….sql` the scripts. `pgkiln scripts` records in `meta.app_script` which of them ran on this database,
+so a deploy never depends on remembering one:
+
+```bash
+git pull
+pgkiln scripts hr db/            # each script: ran, pending or changed; exit code 1 when one is not "ran"
+pgkiln scripts hr db/ --run      # the pending ones, in the order of their numbers
+pgkiln import app/ --alias hr --replace --check
+```
+
+- **`--run`** runs each pending script in its own transaction together with its record; the first that fails is
+  rolled back and stops the run (exit code 3), the ones before it stay. A script with its own `begin`/`commit`, or
+  a statement that can't run in a transaction (`create index concurrently`), doesn't fit.
+- **A script that ran and was changed since** is listed as `changed` and never runs again: write a new script.
+- **`--baseline`**, once per database: records the pending scripts as run without running them, for an application
+  whose scripts ran before pgkiln tracked them.
+- **`pgkiln import <repo>/app`** warns about scripts in `<repo>/db` that did not run here (and changed ones), with
+  the command to run them; the import itself goes ahead.
+- The scripts run as `DATABASE_URL`'s user, which must be allowed to change their objects: pgkiln's owner role for
+  schemas it owns, the schema's owner (`docker exec -e DATABASE_URL=…`) otherwise. An application's
+  [supporting objects](03-builder.md#supporting-objects) are another thing: scripts stored in the application,
+  run from the builder as its role.
+
+### Deploying a repository
+
+(sprint 272) `pgkiln deploy <repo>` does the steps above in one command, for a repository with `app/` and `db/`
+(like SQLcl's `project deploy` for an APEX application and its schema):
+
+```bash
+git pull
+pgkiln deploy . --dry-run     # the scripts that would run; the import checked and rolled back
+pgkiln deploy .
+```
+
+1. the scripts of `db/` that did not run here, in order (`pgkiln scripts --run`); one that fails is rolled back and
+   stops the deploy (exit code 3): the application is not imported;
+2. `import app/ --replace --check`: the Advisor's errors refuse the import (exit code 1, nothing of it changes; the
+   scripts that ran stay);
+3. the [backup](03-builder.md#backups) the import makes of the version it replaces notes the commit,
+   `deploy of 1a2b3c4` (`+changes` when the checkout has uncommitted changes), so the builder's Backups page shows
+   which commit went live and the one before can be restored.
+
+`--alias` deploys over an application with another alias than the export's. Without `db/` it is the import alone.
+The pgkiln Docker image has no `git`: for a repository copied into the container, give the commit from the host:
+
+```bash
+git -C ~/apps/hr pull
+docker compose cp ~/apps/hr pgkiln:/tmp/hr
+docker compose exec pgkiln node bin/pgkiln.js deploy /tmp/hr --commit "$(git -C ~/apps/hr rev-parse --short HEAD)"
 ```
 
 ### Importing one page or component

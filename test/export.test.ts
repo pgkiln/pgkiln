@@ -47,6 +47,7 @@ const NOT_EXPORTED = new Set([
   'mail_queue', // (081) mail queued with meta.send_mail and its outcome (kept 30 days)
   'user_preference', // (086) users' preferences: user data of this installation, like saved reports
   'app_backup', // (082) backups of the application kept by this installation
+  'app_script', // (sprint 271) which of the application's database scripts ran on this database: installation data
   'feedback', // (084) users' feedback and the developers' answers: data of this installation
   'notification', // (154) users' in-app notifications: data of this installation
   'rest_object', // (113) AutoREST: tables and views published from the SQL Workshop, installation data like OAuth clients (they name this database's objects)
