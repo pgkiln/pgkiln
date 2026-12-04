@@ -7,10 +7,12 @@
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { userInfo } from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { parseArgs, type ParseArgsConfig } from 'node:util';
 import { root } from '../env.ts';
 import { docToFiles, stableJson } from '../appfiles.ts';
 import { exportDoc, formatFindings, importDoc, readSource, UsageError, withDb } from './apps.ts';
+import { runScripts, scriptsDirOf, scriptStates } from './scripts.ts';
 
 export const EXIT = { ok: 0, differences: 1, usage: 2, failure: 3 } as const;
 
@@ -282,7 +284,7 @@ const COMMANDS: Record<string, Command> = {
       const alias = (v.alias as string) ?? doc?.app?.alias;
       if (!alias) throw new Error('the export has no alias: use --alias');
       const check = v['dry-run'] ? 'dry-run' : v.check ? (v.force ? 'force' : 'check') : 'off';
-      const r = await withDb((db) => importDoc(db, doc, { alias, replace: !!v.replace, check, by: `pgkiln import (${userInfo().username})` }));
+      const r = await withDb((db) => importDoc(db, doc, { alias, replace: !!v.replace, check, by: (v.by as string) ?? `pgkiln import (${userInfo().username})`, note: (v.note as string) ?? null }));
       // (sprint 242, MG-16) keys the files leave out, filled from the column defaults
       out((await import('../import-defaults.ts')).formatFilled(r.filled));
       if (check !== 'off') out(formatFindings(r.findings));
@@ -298,7 +300,89 @@ const COMMANDS: Record<string, Command> = {
       if (r.roleNote) out(`${r.roleNote}\n`);
       // supporting objects never run on import: the developer reviews and runs them in the builder
       if (r.scripts) out(`It has ${r.scripts} supporting object script(s); they were not run. Review and run them in the builder: Shared Components → Supporting objects.\n`);
+      // (sprint 271) the application's own database scripts beside it (<repo>/db) that didn't run here yet
+      const dbDir = scriptsDirOf(path);
+      if (dbDir) {
+        const { scripts } = await withDb((db) => scriptStates(db, alias, dbDir));
+        const pending = scripts.filter((x) => x.state === 'pending').map((x) => x.file);
+        const changed = scripts.filter((x) => x.state === 'changed').map((x) => x.file);
+        if (pending.length) err(`Warning: ${pending.length} database script(s) in ${dbDir} did not run here: ${pending.join(', ')}.\n  Run them: pgkiln scripts ${alias} ${dbDir} --run   (once, for scripts that ran before pgkiln tracked them: --baseline)\n`);
+        if (changed.length) err(`Warning: changed since they ran here (not run again): ${changed.join(', ')}.\n`);
+      }
       return EXIT.ok;
+    },
+  },
+
+  // (sprint 271) an application's own database scripts: which ran here, run the others
+  scripts: {
+    usage: 'pgkiln scripts <alias> <dir> [--run | --baseline]',
+    summary: 'list an application\'s database scripts (db/NNN_*.sql) and run the ones that did not run here',
+    details:
+      'Lists the .sql files of <dir> in the order of their numbers, each as ran, pending or changed (it ran\n' +
+      'here and the file differs since: never run again; write a new script). --run runs the pending ones in\n' +
+      'order, each in its own transaction, recorded in meta.app_script; the first that fails is rolled back\n' +
+      'and stops the run. --baseline records the pending ones as run without running them: once, for\n' +
+      'scripts that ran before pgkiln tracked them. The scripts run as DATABASE_URL\'s user: the owner of\n' +
+      'the application\'s schema when they change its objects. pgkiln import of <repo>/app warns about\n' +
+      'pending scripts in <repo>/db.',
+    options: { run: { type: 'boolean' }, baseline: { type: 'boolean' } },
+    optionHelp: [['--run', 'run the pending scripts in order'], ['--baseline', 'record the pending scripts as run, without running them']],
+    positionals: [2, 2],
+    async run(v, [alias, dir]) {
+      if (v.run && v.baseline) throw new UsageError('--run or --baseline, not both');
+      if (!existsSync(dir) || !statSync(dir).isDirectory()) throw new UsageError(`${dir}: not a directory`);
+      if (v.run || v.baseline) {
+        const r = await withDb((db) => runScripts(db, alias, dir, { baseline: !!v.baseline, log: err }));
+        if (r.failed) {
+          err(`pgkiln scripts: ${r.failed}\n`);
+          return EXIT.failure;
+        }
+        out(r.ran.length ? `${r.ran.length} script(s) ${v.baseline ? 'recorded' : 'ran'}.\n` : 'Up to date.\n');
+        return EXIT.ok;
+      }
+      const { scripts } = await withDb((db) => scriptStates(db, alias, dir));
+      for (const x of scripts) out(`${x.state.padEnd(8)}${x.file}\n`);
+      return scripts.some((x) => x.state !== 'ran') ? EXIT.differences : EXIT.ok;
+    },
+  },
+
+  // (sprint 272) a repository's application deployed in one step: its database scripts, then the import
+  deploy: {
+    usage: 'pgkiln deploy <repo> [--alias <alias>] [--commit <sha>] [--dry-run]',
+    summary: 'deploy a repository (<repo>/app and <repo>/db): run the pending database scripts, then import --replace --check',
+    details:
+      'Runs the scripts of <repo>/db that did not run here (pgkiln scripts --run), then imports <repo>/app over the\n' +
+      'application (import --replace --check): the Advisor\'s errors refuse it. A script that fails stops the\n' +
+      'deploy before the import (exit code 3). The backup the import makes notes the repository\'s git commit.\n' +
+      '--dry-run runs nothing: it lists the pending scripts and checks the import (rolled back).',
+    options: { alias: { type: 'string', short: 'a' }, commit: { type: 'string' }, 'dry-run': { type: 'boolean' } },
+    optionHelp: [['-a, --alias <alias>', 'alias of the application (default: the one in the export)'], ['--commit <sha>', 'the commit to note (default: git rev-parse of <repo>; for a copy without .git, or no git, as in the Docker image)'], ['--dry-run', 'list the pending scripts, check the import, change nothing']],
+    positionals: [1, 1],
+    async run(v, [repo]) {
+      const app = join(repo, 'app');
+      if (!existsSync(app) || !statSync(app).isDirectory()) throw new UsageError(`${app}: not a directory (pgkiln deploy takes a repository with app/ and db/)`);
+      const alias = (v.alias as string) ?? (await readSource(app)).doc?.app?.alias;
+      if (!alias) throw new Error('the export has no alias: use --alias');
+      const dbDir = scriptsDirOf(app);
+      if (dbDir && v['dry-run']) {
+        const pending = (await withDb((db) => scriptStates(db, alias, dbDir))).scripts.filter((x) => x.state === 'pending').map((x) => x.file);
+        err(pending.length ? `Database scripts that did not run here: ${pending.join(', ')} (not run: dry run).\n` : 'Database scripts: up to date.\n');
+      }
+      if (dbDir && !v['dry-run']) {
+        const r = await withDb((db) => runScripts(db, alias, dbDir, { log: err }));
+        if (r.failed) {
+          err(`pgkiln deploy: ${r.failed}\nNot imported.\n`);
+          return EXIT.failure;
+        }
+        out(r.ran.length ? `${r.ran.length} database script(s) ran.\n` : 'Database scripts: up to date.\n');
+      }
+      const git = v.commit ? null : spawnSync('git', ['-C', repo, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' });
+      const commit = (v.commit as string) ?? (git?.status === 0 ? git.stdout.trim() : null);
+      const dirty = git?.status === 0 && spawnSync('git', ['-C', repo, 'status', '--porcelain'], { encoding: 'utf8' }).stdout.trim() ? '+changes' : '';
+      return COMMANDS.import.run({
+        alias, replace: true, check: true, 'dry-run': v['dry-run'],
+        by: `pgkiln deploy (${userInfo().username})`, note: commit ? `deploy of ${commit}${dirty}` : 'deploy',
+      }, [app]);
     },
   },
 

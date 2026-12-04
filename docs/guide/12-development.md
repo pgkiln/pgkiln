@@ -127,7 +127,9 @@ src/
   workingcopy.ts           working copies (migration 055): create, three-way compare per component (base, main, copy),
                            merge into the main application or refresh the copy, both through cli/replace.ts
   cli/                     the command line: main.ts (commands, help, exit codes), apps.ts (connect, export,
-                           read, import), files.ts (directories, zip), diff.ts, replace.ts (import --replace in place),
+                           read, import), files.ts (directories, zip), diff.ts, replace.ts (import --replace in place), scripts.ts (sprint 271:
+                           `pgkiln scripts`, an application's db/NNN_*.sql and meta.app_script; sprint 272: `pgkiln
+                           deploy` in main.ts),
                            mcp.ts (`pgkiln mcp`: the MCP server for AI coding agents, chapter 20; sprint 194: each tool runs
                            with a ToolContext, LOCAL or the builder API's, and RemoteClient for --url), only.ts (sprint 116:
                            `import --replace --only pages/12`, the named files merged over the application's current export),

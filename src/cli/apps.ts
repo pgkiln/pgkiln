@@ -78,8 +78,8 @@ export type ImportCheck = 'off' | 'check' | 'force' | 'dry-run';
  * it replaced one, its number of supporting object scripts (never run), the
  * Advisor's findings (with a check) and whether it was committed.
  */
-export async function importDoc(db: Db, doc: Doc, { alias, replace, check = 'off', by = null, schema = null, workspace, planDb, guard }: {
-  alias: string; replace: boolean; check?: ImportCheck; by?: string | null; schema?: string | null;
+export async function importDoc(db: Db, doc: Doc, { alias, replace, check = 'off', by = null, note = null, schema = null, workspace, planDb, guard }: {
+  alias: string; replace: boolean; check?: ImportCheck; by?: string | null; note?: string | null; schema?: string | null;
   /** (sprint 194) the builder's API: only an application of this workspace is replaced, a new one is put in it */
   workspace?: number;
   /** (sprint 194) where the Advisor plans SQL (the workspace's developer login) instead of db */
@@ -102,7 +102,7 @@ export async function importDoc(db: Db, doc: Doc, { alias, replace, check = 'off
     const roleNote = await importRole(db, doc as { app?: Record<string, unknown> }, { alias, schema, ...(workspace !== undefined ? { ws: workspace } : {}) });
     if (exists) {
       const { replaceApp } = await import('./replace.ts');
-      id = await replaceApp(db, doc, alias, { backup: { reason: 'import', user: by } });
+      id = await replaceApp(db, doc, alias, { backup: { reason: 'import', user: by, note } });
     } else {
       id = (await db.query('select meta.import_app($1::jsonb, $2) as id', [JSON.stringify(doc), alias])).rows[0].id;
       if (workspace !== undefined)
