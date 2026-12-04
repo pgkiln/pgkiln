@@ -1,3 +1,4 @@
+import { renderPdfRegion } from './pdf-region.ts';
 import { renderWorkflowDiagram } from './workflow-diagram.ts';
 import type { QueryResult } from 'pg';
 import { ganttEditable } from './gantt-move.ts';
@@ -492,6 +493,9 @@ async function renderBody(ctx: PageContext, r: Region, hidden: Set<string>): Pro
       break;
     case 'url':
       body = renderUrlRegion(ctx, r);
+      break;
+    case 'pdf':
+      body = await renderPdfRegion(ctx, r);
       break;
     case 'search':
       body = await renderSearch(ctx, r);

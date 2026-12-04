@@ -688,6 +688,7 @@ export const it: BuilderMessages = {
   'gallery.region.data_reporter': 'Data Reporter',
   'gallery.region.form_designer': 'Progettazione form',
   'gallery.region.json_form': 'Form JSON',
+  'gallery.region.pdf': 'Visualizzatore PDF',
   'gallery.region.ai_assistant': 'Assistente AI',
   'gallery.region.url': 'URL',
   'gallery.region.search': 'Ricerca',

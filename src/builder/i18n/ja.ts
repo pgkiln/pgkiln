@@ -688,6 +688,7 @@ export const ja: BuilderMessages = {
   'gallery.region.data_reporter': 'データ・レポーター',
   'gallery.region.form_designer': 'フォーム・デザイナ',
   'gallery.region.json_form': 'JSONフォーム',
+  'gallery.region.pdf': 'PDFビューアー',
   'gallery.region.ai_assistant': 'AI アシスタント',
   'gallery.region.url': 'URL',
   'gallery.region.search': '検索',

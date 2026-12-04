@@ -5750,3 +5750,71 @@ document.addEventListener('click', (e) => {
   if (e.ctrlKey || e.metaKey) window.open(a.href, '_blank', 'noopener');
   else a.click();
 });
+
+// (sprint 270) PDF viewer regions: the PDF's pages drawn by pdf.js (bundled, public/vendor/pdfjs/) onto canvases,
+// fitted to the region's width, with zoom. Phones' browsers show no PDF inside a page, so a frame stays empty there.
+// pdf.js is loaded only on a page with a viewer; it runs no scripts of the PDF and no eval.
+(() => {
+  const viewers = document.querySelectorAll('[data-pdf-viewer]');
+  if (!viewers.length) return;
+  const MAX_PIXELS = 16000000; // iOS Safari draws larger canvases blank
+  const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
+  let lib = null;
+  const load = (el) => (lib ??= import(el.dataset.pdfjs).then((m) => {
+    m.GlobalWorkerOptions.workerSrc = el.dataset.pdfjsWorker;
+    return m;
+  }));
+  for (const el of viewers) {
+    const pages = el.querySelector('.pdf-viewer-pages');
+    const status = el.querySelector('.pdf-viewer-status');
+    const level = el.querySelector('.pdf-viewer-zoom');
+    const buttons = el.querySelectorAll('[data-pdf-zoom]');
+    let pdf = null, zoom = 2, run = 0, width = 0;
+    const say = (text) => { status.textContent = text || ''; status.hidden = !text; };
+    const controls = () => {
+      level.textContent = `${Math.round(ZOOMS[zoom] * 100)}%`;
+      for (const b of buttons) b.disabled = !pdf || (b.dataset.pdfZoom === '-1' ? zoom === 0 : zoom === ZOOMS.length - 1);
+    };
+    const draw = async () => {
+      if (!pdf) return;
+      const mine = ++run;
+      width = pages.clientWidth;
+      const fit = Math.max(100, width - 16);
+      for (let n = 1; n <= pdf.numPages; n++) {
+        const page = await pdf.getPage(n);
+        if (mine !== run) return;
+        const base = page.getViewport({ scale: 1 });
+        const viewport = page.getViewport({ scale: (fit / base.width) * ZOOMS[zoom] });
+        let ratio = window.devicePixelRatio || 1;
+        if (viewport.width * viewport.height * ratio * ratio > MAX_PIXELS) ratio = Math.sqrt(MAX_PIXELS / (viewport.width * viewport.height));
+        const canvas = document.createElement('canvas');
+        canvas.className = 'pdf-viewer-page';
+        canvas.width = Math.floor(viewport.width * ratio);
+        canvas.height = Math.floor(viewport.height * ratio);
+        canvas.style.width = `${Math.floor(viewport.width)}px`;
+        canvas.style.height = `${Math.floor(viewport.height)}px`;
+        canvas.setAttribute('aria-label', `${n} / ${pdf.numPages}`);
+        await page.render({ canvas, canvasContext: canvas.getContext('2d'), viewport, transform: ratio === 1 ? null : [ratio, 0, 0, ratio, 0, 0] }).promise;
+        if (mine !== run) return;
+        if (n === 1) { pages.replaceChildren(canvas); say(''); } else pages.append(canvas);
+      }
+    };
+    for (const b of buttons) b.addEventListener('click', () => {
+      zoom = Math.min(ZOOMS.length - 1, Math.max(0, zoom + Number(b.dataset.pdfZoom)));
+      controls();
+      draw();
+    });
+    controls();
+    load(el).then(async (m) => {
+      const base = new URL(el.dataset.pdfjsAssets, location.href).href;
+      pdf = await m.getDocument({ url: el.dataset.pdfViewer, isEvalSupported: false, enableScripting: false, wasmUrl: `${base}wasm/`, standardFontDataUrl: `${base}standard_fonts/` }).promise;
+      controls();
+      await draw();
+      // a new width (a turned phone, a resized window) fits the pages again
+      new ResizeObserver(() => { if (Math.abs(pages.clientWidth - width) > 8) draw(); }).observe(pages);
+    }).catch((e) => {
+      say(el.dataset.pdfError);
+      if (window.console) console.warn('PDF viewer:', e);
+    });
+  }
+})();
