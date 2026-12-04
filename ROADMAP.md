@@ -6,7 +6,8 @@ Released changes are in the [changelog](CHANGELOG.md).
 
 ## Where it stands
 
-- **Current release:** 0.132.0 (December 2026): document templates that draw on an existing PDF (`<pdf src>` with
+- **Current release:** 0.133.0 (December 2026): the PDF viewer region (`pdf`): a PDF drawn in the page by the
+  bundled pdf.js, with zoom, also on phones. 0.132.0 before it: document templates that draw on an existing PDF (`<pdf src>` with
   `<stamp>`: a signature, name and date on a form's page), downloads of files kept in object storage (OneDrive,
   SharePoint, S3) without copying them into the database. 0.131.0 before it: dependency updates — six npm audit advisories fixed (nodemailer, yaml,
   fastify, fast-uri, glob, minimatch), @anthropic-ai/sdk 1.x (API version 2026-10-21), @fastify/static 11, pdfkit 0.21;

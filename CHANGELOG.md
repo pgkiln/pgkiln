@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.133.0] - 2026-12-04
+
 ### Added
 - **PDF viewer region** (sprint 270, migration 212): region type `pdf` shows a PDF of the application in the page,
   its pages drawn by pdf.js (bundled in `public/vendor/pdfjs/`, Apache-2.0; no CDN) onto canvases fitted to the
