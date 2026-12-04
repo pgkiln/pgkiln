@@ -6,7 +6,8 @@ Released changes are in the [changelog](CHANGELOG.md).
 
 ## Where it stands
 
-- **Current release:** 0.133.0 (December 2026): the PDF viewer region (`pdf`): a PDF drawn in the page by the
+- **Current release:** 0.134.0 (December 2026): an application's database scripts tracked per database
+  (`pgkiln scripts`) and `pgkiln deploy <repo>` (scripts, then import --replace --check). 0.133.0 before it: the PDF viewer region (`pdf`): a PDF drawn in the page by the
   bundled pdf.js, with zoom, also on phones. 0.132.0 before it: document templates that draw on an existing PDF (`<pdf src>` with
   `<stamp>`: a signature, name and date on a form's page), downloads of files kept in object storage (OneDrive,
   SharePoint, S3) without copying them into the database. 0.131.0 before it: dependency updates — six npm audit advisories fixed (nodemailer, yaml,
