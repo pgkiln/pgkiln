@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.134.0] - 2026-12-04
+
 ### Added
 - **An application's database scripts** (sprint 271, migration 213): `pgkiln scripts <alias> <dir>` lists the
   application's own scripts (`db/NNN_*.sql` in its repository) as ran, pending or changed on this database
