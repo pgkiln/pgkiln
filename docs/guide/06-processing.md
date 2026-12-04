@@ -336,6 +336,22 @@ rows: the page shows "There is no file to download". `config` (all optional):
 | `content_column`, `filename_column`, `mime_column` | Column names, when not the first three |
 | `zip_name` | Name of the zip file, `&ITEM.` substitutions allowed (default `download.zip`) |
 | `disposition` | `inline` lets a browser show a single image or PDF; everything else is an attachment |
+| `stored_item`, `key_column` | (sprint 269) Together: a row whose content is null but whose `key_column` holds a key is fetched from the [object store](16-files.md#object-storage) of the file item `stored_item` (an S3 key, a OneDrive / SharePoint drive item id) |
+
+**Files that stay in object storage.** With `stored_item` the file is fetched when it is downloaded, so it never
+has to be copied into the database. The key must lie in the item's store (below its prefix, or in its folder) as
+for the item's own downloads; a file that is no longer there is left out, and Graph or the bucket not answering is
+an error. Rows with content in the database and rows with a key can be mixed:
+
+```sql
+-- page 90: a document in the database, or else the copy on OneDrive (file item P71_FILE has the store)
+select d.document as content, d.filename, 'application/pdf' as mime_type, d.onedrive_file_id as stored_key
+  from documents d where d.id = :P90_DOC::bigint
+```
+
+```json
+{"disposition": "inline", "stored_item": "P71_FILE", "key_column": "stored_key"}
+```
 
 On `submit`, the file is the answer to the button (the page stays as it was in the browser); on
 `load`, the file is sent instead of the page (a download page, e.g. linked with item values). The

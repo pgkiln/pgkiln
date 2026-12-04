@@ -6,6 +6,7 @@ import type { Process } from '../metadata.ts';
 import { bindValues, stripSemicolon, substitute, toState, type PageContext } from './context.ts';
 import { exportDownload, exportProblems, type ExportConfig } from './data-export.ts';
 import { documentFilename } from './document.ts';
+import { storedObject } from '../objectstore.ts';
 import { documentAttachment } from './document-pdf.ts';
 
 // Declarative page processes of migration 039: download (a file from a
@@ -31,6 +32,9 @@ interface DownloadConfig extends ExportConfig {
   zip_name?: string;
   /** one row of a type a browser shows (images, PDF): "inline" opens it */
   disposition?: 'attachment' | 'inline';
+  /** (sprint 269) a row without content but with a key in key_column: fetched from this file item's object store */
+  stored_item?: string;
+  key_column?: string;
 }
 
 /** Types a browser may show inline (sandboxed); everything else is an attachment. */
@@ -65,6 +69,9 @@ export function downloadProblems(conf: unknown): string[] {
     if (c[k] !== undefined && !(typeof c[k] === 'string' && COLUMN.test(c[k] as string))) out.push(`"${k}" is a column name of the query.`);
   if (c.zip_name !== undefined && typeof c.zip_name !== 'string') out.push('"zip_name" is a file name.');
   if (c.disposition !== undefined && !['attachment', 'inline'].includes(c.disposition as string)) out.push('"disposition" is attachment or inline.');
+  if (c.key_column !== undefined && !(typeof c.key_column === 'string' && COLUMN.test(c.key_column))) out.push('"key_column" is a column name of the query.');
+  if (c.stored_item !== undefined && !(typeof c.stored_item === 'string' && /^[A-Za-z][A-Za-z0-9_$]{0,127}$/.test(c.stored_item))) out.push('"stored_item" is the name of a file item with an object store.');
+  if ((c.stored_item === undefined) !== (c.key_column === undefined)) out.push('"stored_item" and "key_column" go together.');
   // (086) the rows as a file
   out.push(...exportProblems(c));
   return out;
@@ -77,7 +84,9 @@ const asBuffer = (v: unknown) =>
  * download: the process's query returns the file: its content (bytea, or
  * text as UTF-8), its name and its MIME type, by column name (config) or
  * else the first three columns. One row is sent as it is; several rows go
- * into one zip file. The rows are read from a cursor, so the size limits
+ * into one zip file. (sprint 269) With stored_item and key_column, a row
+ * whose content is null is fetched from that file item's object store by
+ * its key (a file that is no longer there is left out). The rows are read from a cursor, so the size limits
  * stop a large result early.
  */
 export async function downloadFile(ctx: PageContext, p: Process): Promise<Download> {
@@ -102,8 +111,11 @@ export async function downloadFile(ctx: PageContext, p: Process): Promise<Downlo
       const col = (wanted: string | undefined, fallback: number) => (wanted ? names.indexOf(wanted) : fallback < names.length ? fallback : -1);
       const [ci, ni, mi] = [col(conf.content_column, 0), col(conf.filename_column, 1), col(conf.mime_column, 2)];
       if (ci < 0) throw new Error(`Process "${p.name}": the query has no column ${conf.content_column}.`);
+      const ki = conf.key_column ? names.indexOf(conf.key_column) : -1;
+      if (conf.key_column && ki < 0) throw new Error(`Process "${p.name}": the query has no column ${conf.key_column}.`);
       for (const row of res.rows) {
-        const content = asBuffer(row[names[ci]]);
+        const key = ki >= 0 ? row[names[ki]] : null;
+        const content = asBuffer(row[names[ci]]) ?? (key != null && String(key) !== '' ? await storedObject(ctx.app.id, conf.stored_item!, String(key)) : null);
         if (!content) continue;
         bytes += content.length;
         if (files.length >= DOWNLOAD_MAX_FILES || bytes > DOWNLOAD_MAX_BYTES) throw new Error(t('download.too_large'));

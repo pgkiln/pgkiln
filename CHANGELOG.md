@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Downloads of files kept in object storage** (sprint 269, no migration): a `download` process with
+  `{"stored_item": "P5_FILE", "key_column": "stored_key"}` fetches each row whose content is null by its key from that
+  file item's store (S3, OneDrive / SharePoint) when the file is downloaded, so such files need not be copied into the
+  database. Rows from the database and from the store can be mixed; the key must lie in the store, as for the item's
+  own downloads.
 - **Document templates that draw on an existing PDF** (sprint 268, no migration): a top-level
   `<pdf src="data:application/pdf;base64,{{pdf}}">` (or `src="stored:ITEM:key"`) keeps that PDF's pages and draws each
   `<stamp page="2" x="70mm" y="250mm" width="60mm">` inside it on its page (`page="last"`: the last page, `page="all"`: every page; `bottom` instead of `y` counts from the page's bottom edge), x and y from the
