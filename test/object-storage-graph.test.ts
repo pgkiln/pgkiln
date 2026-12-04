@@ -329,6 +329,57 @@ describe('stored files in PDFs and mails, a folder per record (sprint 253, MG-30
   });
 });
 
+describe('a download process that fetches from the object store (sprint 269)', () => {
+  const store = () => ({ provider: 'graph' as const, url: stub.url, drive: DRIVE, folder: 'HR/Documents', credential: 'GRAPH' });
+  test('a row without content is fetched by its key when downloaded; database rows mix in; outside or missing: no file', async () => {
+    const id = await putObject(appId, store(), 'policy.txt', Buffer.from('the policy'), 'text/plain');
+    const outside = stubItem(stub, DRIVE, 'Finance', 'salaries.txt', 'secret');
+    const pid = (await owner.one(`insert into meta.page (app_id, page_no, name, requires_auth, protection) values ($1, 2, 'Download', false, 'unrestricted') returning id`, [appId])).id;
+    const proc = (await owner.one(`insert into meta.process (page_id, seq, name, type, point, code, config) values ($1, 10, 'File', 'download', 'load', 'select 1', $2) returning id`,
+      [pid, JSON.stringify({ stored_item: 'P1_FILE', key_column: 'stored_key' })])).id;
+    const code = (sql: string) => owner.query(`update meta.process set code = $2 where id = $1`, [proc, sql]);
+    const b = new Browser(app);
+    try {
+      await code(`select null::bytea as content, 'policy.txt' as filename, 'text/plain' as mime_type, '${id}' as stored_key`);
+      stub.log.length = 0;
+      let res = await b.get(`/a/${ALIAS}/2`);
+      assert.equal(res.statusCode, 200, res.body.slice(0, 300));
+      assert.equal(res.body, 'the policy');
+      assert.match(String(res.headers['content-disposition']), /policy\.txt/);
+      assert.ok(stub.log.some((l) => l.path.endsWith(`/items/${id}/content`)), 'fetched from Graph at download time');
+      // content in the database wins; a row with neither is skipped; two files: a zip
+      await code(`select convert_to('from the db', 'UTF8') as content, 'db.txt' as filename, 'text/plain' as mime_type, '${id}' as stored_key
+        union all select null, 'drive.txt', 'text/plain', '${id}' union all select null, 'none.txt', 'text/plain', null`);
+      res = await b.get(`/a/${ALIAS}/2`);
+      assert.equal(res.headers['content-type'], 'application/zip');
+      const { unzipSync } = await import('fflate');
+      const files = unzipSync(new Uint8Array(res.rawPayload));
+      assert.deepEqual(Object.keys(files).sort(), ['db.txt', 'drive.txt']);
+      assert.equal(Buffer.from(files['db.txt']).toString(), 'from the db');
+      assert.equal(Buffer.from(files['drive.txt']).toString(), 'the policy');
+      // a key outside the store's folder is refused; a missing file is no file
+      await code(`select null::bytea, 'x.txt', 'text/plain', '${outside}' as stored_key`);
+      res = await b.get(`/a/${ALIAS}/2`);
+      assert.notEqual(res.headers['content-type'], 'text/plain', 'no file');
+      assert.match(res.body, /unexpected error/);
+      assert.doesNotMatch(res.body, /secret/);
+      await code(`select null::bytea, 'x.txt', 'text/plain', '01NOSUCHITEM' as stored_key`);
+      res = await b.get(`/a/${ALIAS}/2`);
+      assert.match(res.body, /no file to download/i);
+      // only a file item with an object store
+      await owner.query(`update meta.process set config = '{"stored_item": "P1_TITLE", "key_column": "stored_key"}' where id = $1`, [proc]);
+      await code(`select null::bytea, 'x.txt', 'text/plain', '${id}' as stored_key`);
+      res = await b.get(`/a/${ALIAS}/2`);
+      assert.match(res.body, /unexpected error/);
+      assert.doesNotMatch(res.body, /the policy/);
+    } finally {
+      stub.items.delete(id);
+      stub.items.delete(outside);
+      await owner.query(`delete from meta.page where id = $1`, [pid]);
+    }
+  });
+});
+
 describe('HR example, page 77 (part 108)', () => {
   test('the policy documents page renders; until MS_GRAPH is set up an upload is refused and nothing is saved', async () => {
     const b = new Browser(app);

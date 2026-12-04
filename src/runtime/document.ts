@@ -1,4 +1,5 @@
 import PDFDocument from 'pdfkit';
+import { PDFDocument as PdfLib } from 'pdf-lib';
 import { existsSync } from 'node:fs';
 import { DATE_OID, type Formatter } from './format.ts';
 import { PAPER, printable, textOn, type PdfLayout } from './pdf.ts';
@@ -33,6 +34,10 @@ import { storedObject } from '../objectstore.ts';
 // (sprint 267) A top-level <header> / <footer> on every page (&PAGE., &PAGES.); style="…" with font-size, color,
 // background-color, border(-top/-bottom), margin-top/-bottom, height and padding; <colgroup><col width>, border="1",
 // class="keep" on tables; an <img> with width and height drawn at exactly that size.
+// (sprint 268) A top-level <pdf src="data:application/pdf;base64,…"> (or src="stored:ITEM:key") draws on that PDF
+// instead: each <stamp page="2" x="70mm" y="250mm" width="60mm"> inside it puts its content (text, images, tables:
+// anything above) on that page (or page="last", page="all"), its top left corner x and y from the page's top left. The rest of the
+// template is not drawn; the PDF keeps its own pages, size and content.
 // Anything else is shown as its text.
 
 // ------------------------------------------------------------------ template
@@ -399,16 +404,16 @@ export interface DocumentInput {
 /** (sprint 253, MG-30) <img src="stored:ITEM:key">. */
 const STORED = /^stored:([A-Za-z][A-Za-z0-9_]*):(.+)$/s;
 
-/** The images of the tree that are stored files, fetched (null: missing, refused or failed; logged). */
+/** The images (and (sprint 268) the <pdf>) of the tree that are stored files, fetched (null: missing, refused or failed; logged). */
 async function storedImages(appId: number | undefined, root: El) {
   const out = new Map<string, Buffer | null>();
   const walk = async (el: El) => {
-    const m = el.tag === 'img' ? STORED.exec(el.attrs.src ?? '') : null;
+    const m = el.tag === 'img' || el.tag === 'pdf' ? STORED.exec(el.attrs.src ?? '') : null;
     if (m && !out.has(el.attrs.src)) {
       out.set(el.attrs.src, null);
       if (appId)
         out.set(el.attrs.src, await storedObject(appId, m[1], m[2]).catch((e) => {
-          console.warn(`pgkiln: document image ${el.attrs.src.slice(0, 200)} left out: ${(e as Error).message}`);
+          console.warn(`pgkiln: document file ${el.attrs.src.slice(0, 200)} left out: ${(e as Error).message}`);
           return null;
         }));
     }
@@ -435,6 +440,8 @@ export async function documentPdf(input: DocumentInput): Promise<Buffer> {
   const isChrome = (n: El | string, tag: string): n is El => typeof n !== 'string' && n.tag === tag;
   const header = tree.children.find((n) => isChrome(n, 'header')) as El | undefined;
   const footer = tree.children.find((n) => isChrome(n, 'footer')) as El | undefined;
+  const base = tree.children.find((n) => isChrome(n, 'pdf')) as El | undefined;
+  if (base) return stampPdf(input, base, stored);
   const body = { ...tree, children: tree.children.filter((n) => n !== header && n !== footer) };
   if (!header && !footer) return (await drawDocument(input, body, stored, {})).file;
   let known = await drawDocument(input, body, stored, { header, footer });
@@ -452,6 +459,60 @@ interface Chrome {
   footer?: El;
   /** what the first pass measured */
   known?: { pages: number; headerH: number; footerH: number };
+  /** (sprint 268) only the stamps, each on its page, on pages of these sizes (no margins, footer or page label) */
+  overlay?: { sizes: [number, number][]; stamps: Stamp[] };
+}
+interface Stamp {
+  /** 0-based */
+  page: number;
+  x: number;
+  y: number;
+  width: number;
+  el: El;
+}
+
+const MAX_PDF = 10 * 1024 * 1024;
+
+/**
+ * (sprint 268) A template's top-level <pdf>: the PDF of its src with its <stamp>s drawn on its pages. pdfkit draws the
+ * stamps as the rest of a template (fonts, styles, images) on pages of the PDF's sizes; pdf-lib lays those pages over
+ * the PDF's. shortcut: a page with /Rotate gets the stamps in its unrotated coordinates; turn them if a form needs it.
+ */
+async function stampPdf(input: DocumentInput, el: El, stored: Map<string, Buffer | null>): Promise<Buffer> {
+  const src = el.attrs.src ?? '';
+  const uri = /^data:application\/pdf;base64,([a-z0-9+/=\s]+)$/i.exec(src);
+  const bytes = STORED.test(src) ? (stored.get(src) ?? null) : uri ? Buffer.from(uri[1].replace(/\s+/g, ''), 'base64') : null;
+  if (!bytes?.length) throw new TemplateError('<pdf>: src is no PDF (a data:application/pdf;base64,… URI or stored:ITEM:key)');
+  if (bytes.length > MAX_PDF) throw new TemplateError('<pdf>: the PDF is larger than 10 MB');
+  let pdf: PdfLib;
+  try {
+    pdf = await PdfLib.load(bytes, { updateMetadata: false });
+  } catch (e) {
+    // also an encrypted PDF (pdf-lib refuses those unless told to ignore the encryption)
+    throw new TemplateError(`<pdf>: the PDF can't be read (${(e as Error).message.split('\n')[0].slice(0, 200)})`);
+  }
+  const pages = pdf.getPages();
+  const boxes = pages.map((p) => p.getMediaBox());
+  const stamps: Stamp[] = [];
+  for (const s of el.children) {
+    if (typeof s === 'string' || s.tag !== 'stamp') continue;
+    const at = (s.attrs.page ?? '1').trim().toLowerCase();
+    for (const i of at === 'all' ? pages.map((_, i) => i) : at === 'last' ? [pages.length - 1] : [Number(at) - 1]) {
+      if (!Number.isInteger(i) || i < 0 || i >= pages.length) throw new TemplateError(`<stamp page="${at.slice(0, 20)}">: the PDF has ${pages.length} page(s)`);
+      const x = length(s.attrs.x) ?? 0;
+      const bottom = length(s.attrs.bottom); // from the bottom edge: the same place on a page of any height
+      stamps.push({ page: i, x, y: bottom !== null ? boxes[i].height - bottom : length(s.attrs.y) ?? 0, width: Math.max(1, length(s.attrs.width) ?? boxes[i].width - x), el: s });
+    }
+  }
+  if (stamps.length) {
+    const overlay = await drawDocument(input, el, stored, { overlay: { sizes: boxes.map((b) => [b.width, b.height]), stamps } });
+    const used = [...new Set(stamps.map((s) => s.page))];
+    const drawn = await pdf.embedPdf(overlay.file, used);
+    used.forEach((i, k) => pages[i].drawPage(drawn[k], { x: boxes[i].x, y: boxes[i].y }));
+  }
+  pdf.setTitle(input.title);
+  pdf.setAuthor(input.author);
+  return Buffer.from(await pdf.save());
 }
 
 async function drawDocument(input: DocumentInput, tree: El, stored: Map<string, Buffer | null>, chrome: Chrome) {
@@ -468,14 +529,20 @@ async function drawDocument(input: DocumentInput, tree: El, stored: Map<string, 
   // (sprint 267) while a page header or footer is drawn, nothing breaks onto a new page
   let fixed = false;
   const bottom = () => (fixed ? Infinity : pageH - margin - footerHeight);
-  const doc = new PDFDocument({ size: [pw, ph], layout: landscape ? 'landscape' : 'portrait', margin, bufferPages: true, info: { Title: input.title, Author: input.author, Creator: 'pgkiln' } });
+  const info = { Title: input.title, Author: input.author, Creator: 'pgkiln' };
+  const { overlay } = chrome;
+  const doc = overlay
+    ? new PDFDocument({ size: overlay.sizes[0], margin: 0, bufferPages: true, info })
+    : new PDFDocument({ size: [pw, ph], layout: landscape ? 'landscape' : 'portrait', margin, bufferPages: true, info });
   // text that runs past the footer goes onto a new page below the header
   const margins = () => {
     doc.page.margins.bottom = margin + footerHeight;
     doc.page.margins.top = top;
   };
-  margins();
-  doc.on('pageAdded', margins);
+  if (!overlay) {
+    margins();
+    doc.on('pageAdded', margins);
+  }
   const chunks: Buffer[] = [];
   doc.on('data', (b: Buffer) => chunks.push(b));
   const finished = new Promise<void>((resolve, reject) => {
@@ -576,8 +643,9 @@ async function drawDocument(input: DocumentInput, tree: El, stored: Map<string, 
     const flushText = () => {
       if (tidy(text).length) {
         const bold = text.some((r) => r.bold);
-        // (measured at the largest size of the text: a heading in a cell)
-        font(bold, false).fontSize(Math.max(size, ...text.map((r) => sizeOf(r, size))));
+        // (measured at the largest size of the text: a heading in a cell; (sprint 268) and small text at its own size,
+        // not the base size, which made a row of 8pt text as tall as if it wrapped at 10pt)
+        font(bold, false).fontSize(Math.max(...text.map((r) => sizeOf(r, size))));
         parts.push({ runs: text, h: doc.heightOfString(printable(plain(text)) || ' ', { width, lineGap: size * 0.15 }) });
       }
       text = [];
@@ -853,6 +921,20 @@ async function drawDocument(input: DocumentInput, tree: El, stored: Map<string, 
     }
     flush();
   };
+
+  if (overlay) {
+    // (sprint 268) each stamp where it says, nothing breaks onto a new page
+    fixed = true;
+    for (const size of overlay.sizes.slice(1)) doc.addPage({ size, margin: 0 });
+    for (const s of overlay.stamps) {
+      doc.switchToPage(s.page);
+      doc.y = s.y;
+      block(s.el.children, s.x, s.width, alignOf(s.el), withStyle(s.el, plainStyle));
+    }
+    doc.end();
+    await finished;
+    return { file: Buffer.concat(chunks), pages: overlay.sizes.length, headerH: 0, footerH: 0 };
+  }
 
   doc.y = top;
   block(tree.children, margin, usable, 'left');

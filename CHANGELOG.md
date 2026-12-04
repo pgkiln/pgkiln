@@ -5,6 +5,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Downloads of files kept in object storage** (sprint 269, no migration): a `download` process with
+  `{"stored_item": "P5_FILE", "key_column": "stored_key"}` fetches each row whose content is null by its key from that
+  file item's store (S3, OneDrive / SharePoint) when the file is downloaded, so such files need not be copied into the
+  database. Rows from the database and from the store can be mixed; the key must lie in the store, as for the item's
+  own downloads.
+- **Document templates that draw on an existing PDF** (sprint 268, no migration): a top-level
+  `<pdf src="data:application/pdf;base64,{{pdf}}">` (or `src="stored:ITEM:key"`) keeps that PDF's pages and draws each
+  `<stamp page="2" x="70mm" y="250mm" width="60mm">` inside it on its page (`page="last"`: the last page, `page="all"`: every page; `bottom` instead of `y` counts from the page's bottom edge), x and y from the
+  page's top left. A stamp holds anything a template draws (text with `style`, images such as a signature's PNG,
+  tables), so a signed form, a filled-in official PDF or a COPY mark works with `?doc=`, document buttons,
+  `meta.document_pdf` and `meta.document_temp_file`. At most 10 MB; an unreadable or encrypted PDF, or a page it
+  doesn't have, is a template error. HR part 128: *Stamped copy* on the employee form (page 3). New dependency:
+  **pdf-lib** (MIT) on the server.
+
+### Fixed
+- Document templates: text smaller than the layout's size (`style="font-size: 8pt"` on a row, cell or `div`) was
+  measured at the layout's size, so a table row grew as if its text wrapped at that size (sprint 268).
+
 ## [0.131.0] - 2026-12-02
 
 ### Security
