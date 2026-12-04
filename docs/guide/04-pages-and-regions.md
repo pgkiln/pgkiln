@@ -477,6 +477,7 @@ on an interval, use a dynamic action with the [`timer`](07-dynamic-actions.md) e
 | [`workflows`](06-processing.md#workflows) | Workflow console: the workflows the user started or administers |
 | [`search`](#search-search-region) | One search field over several sources (search configurations), results grouped per source |
 | [`url`](#url-url-region) | Another site's page (or a page of this server) in a sandboxed frame |
+| [`pdf`](#pdf-pdf-viewer) | A PDF of this application, its pages drawn in the page (with zoom), also on phones |
 | `login` | The sign-in form of the application's own login page: identity providers, user name and password, *Keep me signed in*, *Forgot password?*; see [chapter 8](08-security.md#the-login-page). The cursor starts in the user name field; (167) `{"autofocus": false}` leaves it where the page puts it (a login region lower on a page that has other content) |
 | [`breadcrumb`](#breadcrumb-and-help_text) | (140) The page's breadcrumb trail, for the Breadcrumb bar position |
 | [`help_text`](#breadcrumb-and-help_text) | (140) The page's help text |
@@ -2325,6 +2326,43 @@ without JavaScript; with JavaScript it searches while the user types and replace
 The Advisor plans every configuration with the columns it names and reports names a region uses
 that don't exist. Search configurations are exported with the application. The HR example's page 42
 searches employees, departments, the HR policies (full-text, part 71; by meaning, part 72) and the shortcuts list.
+
+### `pdf` (PDF viewer)
+
+(sprint 270) Shows a PDF of this application in the page: pdf.js, bundled with pgkiln, draws its pages onto the
+page, fitted to the region's width, with zoom buttons and a link that opens the file. Use it instead of an
+`<iframe>` of the PDF: browsers on phones show no PDF inside a page (Android Chrome only downloads it, iOS Safari
+shows the first page), so a frame stays empty there.
+
+**Source**: the PDF's address on this server, usually a page whose `load` [download process](06-processing.md#download)
+sends the file, with `&ITEM.` substitutions (URL-encoded):
+
+```text
+/a/hr/79?P79_ID=&P3_DOC_ID.
+```
+
+or a `SELECT` returning one row whose first column is that address, for instance a checksummed link from
+`meta.page_url()` (pages are [protected by a checksum](08-security.md#session-state-protection) by default):
+
+```sql
+select meta.page_url(79, jsonb_build_object('P79_ID', d.id))
+  from hr.emp_document d
+ where d.empno = :P3_EMPNO::int and d.mime_type = 'application/pdf'
+ order by d.uploaded_at desc limit 1
+```
+
+No row, or an empty value: the region says there is no document. **Attributes**: `{"height": 600}` (pixels, 200–4000;
+default 70% of the window's height).
+
+- Only addresses on this server (a path starting with `/`): the browser fetches the PDF with the user's session, so
+  the download's own checks (page access, row level security) decide what is shown. An address of another site, from
+  the source or from the query, shows an error instead; the Advisor reports a source that isn't a path or a `SELECT`.
+- pdf.js runs no scripts of the PDF and no `eval`. A page with a PDF viewer may compile WebAssembly (pdf.js's image
+  decoders for JPEG 2000 and JBIG2), as a page with a scan item does; its Content-Security-Policy allows nothing else.
+- pdf.js is loaded only on a page with a viewer (about 1.9 MB, cached). Without JavaScript the region shows the
+  link to open the file.
+
+HR example (part 129): page 3 shows the employee's newest PDF document.
 
 ### `url` (URL region)
 

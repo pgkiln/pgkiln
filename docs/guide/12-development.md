@@ -521,6 +521,9 @@ src/
                            publish / pin routes, the stable URL GET /a/:alias/reports/:id
     form-designer.ts       Form Designer region (migration 106): sources from the region's config, checkFormDef (offered columns, displays,
                            actions), forms as cards, a form's rows, a row's form (lost update hash), the designer; row/design/delete routes
+    pdf-region.ts          (sprint 270, migration 212) pdf region: pdfRegionProblems, renderPdfRegion (the PDF's address on this
+                           server: a path with &ITEM. or a SELECT; markup for public/app.js, which draws it with the pdf.js of
+                           public/vendor/pdfjs/, refreshed by scripts/vendor-pdfjs.sh)
     json-form.ts           (sprint 246, MG-19, migration 203) json_form region: parseSchema (a JSON schema's properties as fields:
                            kinds, x-order, enum/oneOf choices, limits), loadJsonForm (schema and answers: one row of the Source as the
                            app role), answersFromBody (only the schema's fields, jf<region>:<key>/<row>/<key>; empty and removed rows

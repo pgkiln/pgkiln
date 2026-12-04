@@ -8,6 +8,7 @@ const GUIDE = 'https://pgkiln.vargar.eu/docs';
 
 export const REGION_CONFIG_HELP: [string[], string][] = [
   [['json_form'], '{"item":"P3_ANSWERS" (the hidden item the answers post into, as JSON; without it the form is read-only),"read_only":true,"empty_rows":2 (empty rows of a repeating field without JavaScript)}; Source: a SELECT returning the JSON schema (column schema) and the current answers (column value)'],
+  [['pdf'], '{"height":600 (pixels; default 70% of the window)}; Source: a path on this server such as /a/hr/28?P28_DOC=&P27_DOC. (a page with a download process), or a SELECT returning one (meta.page_url(…) for a checksummed link)'],
   [['workflow_diagram'], '{"instance_item": "P9_WORKFLOW_ID"}: the item holding the workflow instance to draw (only instances the user started or administers)'],
   [['report'], '{"page_size":15,"pagination":"range" (rows X–Y without a total),"keyset":["id"] (with range: Next/Previous seek on these unique columns),"max_rows":10000,"searchable":true,"sortable":true,"interactive":true,"mobile":"reflow"|"scroll","hidden":["col"],"headings":{"col":"Label"},"link":{"column":"id","page":3,"items":{"P3_ID":"#id#"}},"empty":"No rows","pdf":{"layout":"NAME","columns":["col"],"widths":{"col":40},"align":{"col":"right"}}} (pdf widths in mm; layouts under Shared Components → Report layouts)'],
   [['report', 'classic_report', 'grid', 'cards'], '{"formats":{"sal":"FML999G990D00","hiredate":"DD-MON-YYYY"}} (number or date format masks per column)'],
@@ -64,6 +65,7 @@ const ANCHORS: Record<string, string> = {
   workflows: 'workflows',
   workflow_diagram: 'workflow-diagram-region',
   json_form: 'json_form-json-form',
+  pdf: 'pdf-pdf-viewer',
   login: 'the-login-page',
   classic_report: 'classic_report-classic-report',
   breadcrumb: 'breadcrumb-and-help_text',

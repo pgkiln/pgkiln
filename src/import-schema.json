@@ -888,7 +888,8 @@
     "breadcrumb",
     "help_text",
     "workflow_diagram",
-    "json_form"
+    "json_form",
+    "pdf"
    ]
   },
   {

@@ -691,6 +691,7 @@ export const en = {
   'gallery.region.data_reporter': 'Data Reporter',
   'gallery.region.form_designer': 'Form Designer',
   'gallery.region.json_form': 'JSON Form',
+  'gallery.region.pdf': 'PDF Viewer',
   'gallery.region.ai_assistant': 'AI Assistant',
   'gallery.region.url': 'URL',
   'gallery.region.search': 'Search',

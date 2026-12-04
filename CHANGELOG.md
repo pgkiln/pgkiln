@@ -5,6 +5,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **PDF viewer region** (sprint 270, migration 212): region type `pdf` shows a PDF of the application in the page,
+  its pages drawn by pdf.js (bundled in `public/vendor/pdfjs/`, Apache-2.0; no CDN) onto canvases fitted to the
+  width, with zoom and a link to open the file. It works on phones, whose browsers show no PDF inside a page (an
+  `<iframe>` of a PDF stays empty or is blocked on Android). Source: a path on this server with `&ITEM.`
+  substitutions, or a `SELECT` returning one (`meta.page_url(…)`); `{"height": 600}`. Only addresses on this server;
+  pdf.js runs no scripts of the PDF; the page may compile WebAssembly for pdf.js's image decoders. HR part 129: page 3
+  shows the employee's newest PDF.
+
 ## [0.132.0] - 2026-12-04
 
 ### Added

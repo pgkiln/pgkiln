@@ -1,3 +1,4 @@
+import { pdfRegionProblems } from '../runtime/pdf-region.ts';
 import { declarativeCondition } from './conditions.ts';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
@@ -497,6 +498,8 @@ async function referenceFindings(x: AppRows, ext: {
       const problem = urlConfigProblem(row.config);
       if (problem) missing(e, 'Attributes', problem);
     }
+    // (sprint 270) a PDF viewer region: a path on this server or a SELECT, valid attributes
+    if (kind === 'region' && row.type === 'pdf') for (const problem of pdfRegionProblems(row.source, row.config)) missing(e, problem.startsWith('height') ? 'Attributes' : 'Source', problem);
     if (kind === 'computation' && !items.has(String(row.item_name).toUpperCase())) missing(e, 'Item', `Item ${row.item_name} doesn't exist (the computation sets nothing).`);
     if (kind === 'computation' && row.type === 'item' && !items.has(String(row.expression).toUpperCase())) missing(e, 'Expression', `Item ${row.expression} doesn't exist (its value is always empty).`, 'warning');
     if (kind === 'process' && (row.type === 'form_dml' || row.type === 'grid_dml') && !row.region_id) missing(e, 'Region', `A ${row.type} process needs its region.`);

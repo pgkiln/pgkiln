@@ -480,6 +480,16 @@ dialog[data-inline-region] > .region-footer > .region-footer-buttons { display: 
 /* (078) URL region: the framed page fills the region's width; its height is a class per region (PageCss) */
 .url-frame { display: block; width: 100%; border: 1px solid var(--border, #d0d7de); border-radius: 6px; background: var(--surface, #fff); }
 .url-open { margin: 0.5rem 0 0; font-size: 0.875rem; }
+/* (sprint 270) PDF viewer region: pages drawn by pdf.js, fitted to the width, scrolled inside the region */
+.pdf-viewer { position: relative; display: flex; flex-direction: column; height: 70vh; border: 1px solid var(--border, #d0d7de); border-radius: 6px; background: #f3f4f6; overflow: hidden; }
+.pdf-viewer-bar { display: flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.5rem; background: var(--surface, #fff); border-bottom: 1px solid var(--border, #d0d7de); }
+.pdf-viewer-zoom { min-width: 3rem; text-align: center; font-variant-numeric: tabular-nums; }
+.pdf-viewer-open { margin-left: auto; font-size: 0.875rem; }
+.pdf-viewer-pages { flex: 1; overflow: auto; padding: 8px; -webkit-overflow-scrolling: touch; }
+.pdf-viewer-page { display: block; margin: 0 auto 8px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); }
+.pdf-viewer-status { position: absolute; inset: 3rem 0 0; display: flex; align-items: center; justify-content: center; margin: 0; padding: 1rem; text-align: center; color: #4b5563; }
+.pdf-viewer-status[hidden] { display: none; }
+.pdf-viewer-none { color: var(--muted, #57606a); }
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 1rem; margin-top: 1rem; }
 .columns .region { margin: 0; }
 
