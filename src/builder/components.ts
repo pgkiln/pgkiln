@@ -794,7 +794,7 @@ export const COMPONENTS: Record<string, ComponentSpec> = {
       { name: 'query', label: 'Data (SQL)', kind: 'code', wide: true, group: 'Data',
         help: 'A SELECT with :ITEM binds. The first row\'s columns are {{column}}; all rows are {{#rows}}…{{/rows}}; json columns (json_agg(…)) are lists for {{#name}}…{{/name}}. Built in: APP_USER, APP_NAME, TODAY, NOW.' },
       { name: 'template', label: 'Template (HTML)', kind: 'code', wide: true, group: 'Template',
-        help: 'h1–h4, p, b, i, u, small, br, ul/ol/li, hr, table/tr/th/td (width="30%", align, colspan, class="plain"), img src="logo", class="page-break", align="right|center", class="muted". Tags: {{name}}, {{amount|number:2}}, {{date|date}}, {{#list}}…{{/list}}, {{^list}}none{{/list}}, {{@index}}. Values are always escaped.' },
+        help: 'h1–h4, p, b, i, u, small, br, ul/ol/li, hr, table/tr/th/td (width="30%", align, colspan, class="plain"), img src="logo", class="page-break", align="right|center", class="muted"; <pdf src="data:application/pdf;base64,{{pdf}}"><stamp page="2" x="70mm" y="250mm">…</stamp></pdf> draws on an existing PDF. Tags: {{name}}, {{amount|number:2}}, {{date|date}}, {{#list}}…{{/list}}, {{^list}}none{{/list}}, {{@index}}. Values are always escaped.' },
       { name: 'layout', label: 'Report layout', kind: 'upper', group: 'Output', help: 'Paper, margins, font size, colours, logo and footer (Shared Components → Report layouts). Empty: the default layout.' },
       { name: 'filename', label: 'File name', kind: 'text', group: 'Output', help: 'e.g. invoice-&P5_ID. (".pdf" is added). Empty: the name.' },
       { name: 'authz', label: 'Authorization', kind: 'authz', group: 'Security', help: AUTHZ_HELP },

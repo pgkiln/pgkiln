@@ -21892,3 +21892,25 @@ describe('sprint 262 date-time input, link column text for users who may not ope
     assert.match(res.body, /At must be a date and time/);
   });
 });
+
+describe('sprint 268 document stamp pdf', () => {
+  const draw = async (html: string) => {
+    const { documentPdf } = await import('../src/runtime/document.ts');
+    const { BUILT_IN } = await import('../src/runtime/pdf.ts');
+    return documentPdf({ html, layout: { ...BUILT_IN }, title: 't', author: 'a', footer: 'f', pageLabel: () => 'p' });
+  };
+
+  // <pdf src> reads a data: URI or a file item's stored file only: never a URL or a path on the server.
+  test('<pdf src> fetches no URL and reads no local file', async () => {
+    for (const src of ['http://127.0.0.1:1/x.pdf', 'https://example.com/x.pdf', 'file:///etc/passwd', '/etc/passwd', '../package.json'])
+      await assert.rejects(draw(`<pdf src="${src}"></pdf>`), /src is no PDF/, src);
+  });
+
+  // Data is HTML-escaped: a value that looks like a <pdf> stays text and can't swap the document for another PDF.
+  test('a value can\'t inject a <pdf> into a template', async () => {
+    const { fillTemplate } = await import('../src/runtime/document.ts');
+    const html = fillTemplate('<p>{{note}}</p>', { note: '<pdf src="data:application/pdf;base64,JVBERi0="><stamp>x</stamp></pdf>' });
+    assert.doesNotMatch(html, /<pdf/);
+    assert.match(pdfText(await draw(html)).replace(/\s+/g, ' '), /pdf src=/, 'drawn as its text');
+  });
+});

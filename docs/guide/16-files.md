@@ -883,6 +883,36 @@ placed by hand (a jsPDF or Word form) close to the original:
 
 The HR sample's `EMPLOYEE_FORM` template (part 127) is laid out this way.
 
+(sprint 268) **Drawing on an existing PDF.** A form that already exists as a PDF (an official form, a safety
+instruction to sign, a contract) is filled in rather than redrawn: a `<pdf>` at the top level of the template is
+that PDF, and each `<stamp>` inside it is drawn on one of its pages. The PDF keeps its pages, page sizes and content;
+the rest of the template is not drawn.
+
+| Attribute | Meaning |
+|---|---|
+| `<pdf src>` | `data:application/pdf;base64,{{pdf}}` (`encode(content, 'base64') as pdf` in the query) or `stored:ITEM:key` (a file in a file item's [object store](#stored-files-in-documents-and-mails)); at most 10 MB. URLs and server paths are never read |
+| `<stamp page>` | The page number (1 is the first; default 1), `last` for the last page (a document whose length varies), or `all` for every page |
+| `x`, `y` | The stamp's top left corner from the page's top left, in pt (the default), `mm` or `px` |
+| `bottom` | Instead of `y`: the stamp's top from the page's bottom edge (the same place on pages of any height, as pdf-lib and jsPDF count) |
+| `width` | How wide the stamp's text may run before it wraps (default: to the page's right edge); `align="right"` / `"center"` within it |
+
+A stamp holds what a template draws elsewhere: text with `style` (font size, colour), `<b>`, `<br>`, images (a
+signature item's PNG) and tables. Nothing breaks onto a new page: a stamp that runs past the bottom is cut off. A PDF
+that can't be read (or is encrypted), and a page the PDF doesn't have, are errors of the template.
+
+```html
+<pdf src="data:application/pdf;base64,{{instruction_pdf}}">
+  <stamp page="2" x="70mm" y="255mm" style="font-size: 12pt; color: #000066">{{name}}</stamp>
+  <stamp page="2" x="42mm" y="268mm" style="font-size: 12pt; color: #000066">{{TODAY|date}}</stamp>
+  <stamp page="2" x="123mm" y="262mm"><img src="data:image/png;base64,{{signature}}" width="45mm"></stamp>
+  <stamp page="all" x="20mm" y="287mm" width="170mm" style="font-size: 8pt; color: #f21a1a">Sent by {{APP_USER}} on {{NOW|datetime}}</stamp>
+</pdf>
+```
+
+With `meta.document_temp_file` the signed PDF is kept and mailed in the same submit. A page with a `/Rotate` gets its
+stamps in its unrotated coordinates. The HR sample's *Stamped copy* button on the employee form (part 128,
+`EMPLOYEE_RECORD_COPY`) puts a red COPY on every page of the newest PDF among the employee's documents.
+
 ```html
 <img src="logo" align="right" width="30mm">
 <h1>Invoice {{id}}</h1>
