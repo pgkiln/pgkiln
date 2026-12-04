@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.132.0] - 2026-12-04
+
 ### Added
 - **Downloads of files kept in object storage** (sprint 269, no migration): a `download` process with
   `{"stored_item": "P5_FILE", "key_column": "stored_key"}` fetches each row whose content is null by its key from that

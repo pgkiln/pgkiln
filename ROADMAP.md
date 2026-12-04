@@ -6,7 +6,9 @@ Released changes are in the [changelog](CHANGELOG.md).
 
 ## Where it stands
 
-- **Current release:** 0.131.0 (December 2026): dependency updates — six npm audit advisories fixed (nodemailer, yaml,
+- **Current release:** 0.132.0 (December 2026): document templates that draw on an existing PDF (`<pdf src>` with
+  `<stamp>`: a signature, name and date on a form's page), downloads of files kept in object storage (OneDrive,
+  SharePoint, S3) without copying them into the database. 0.131.0 before it: dependency updates — six npm audit advisories fixed (nodemailer, yaml,
   fastify, fast-uri, glob, minimatch), @anthropic-ai/sdk 1.x (API version 2026-10-21), @fastify/static 11, pdfkit 0.21;
   Node.js 22 or later required.
 - **APEX parity (26.2):** 174 features compared: 171 available, none partial, none missing (WS-7, the builder in
