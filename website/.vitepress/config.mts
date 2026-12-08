@@ -37,6 +37,7 @@ export default defineConfig({
           { text: 'Changelog', link: 'https://github.com/pgkiln/pgkiln/blob/main/CHANGELOG.md' },
           { text: 'Security model', link: '/docs/security-model' },
           { text: 'APEX feature parity', link: '/docs/apex-parity' },
+          { text: 'Possible upcoming features', link: '/roadmap' },
           { text: 'Contributing', link: 'https://github.com/pgkiln/pgkiln/blob/main/CONTRIBUTING.md' },
         ],
       },
