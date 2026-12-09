@@ -57,6 +57,21 @@ Partial features first, then the missing ones, roughly in this order:
    - **250** a mail redirect for test environments and absolute links in SQL (MG-24, MG-25);
    - **251** import errors that name the file and key, condition keys either way (MG-28).
 
+8. **Possible future: an MCP server per application, for its users** (not planned yet). `pgkiln mcp` is for
+   developers; an application's users have no MCP access (only REST API tokens). APEX has nothing like it either:
+   ORDS 26.2's `/mcp` runs SQL for developers and DBAs, and APEX 26.1's AI agents only serve the AI assistant region.
+   - **v1:** `POST /a/<alias>/mcp` (MCP Streamable HTTP) publishes the application's AI tools that are marked for MCP,
+     none by default. `sql`, `retrieve`, `rest` and `navigate` as they are; `function` (it writes) only with a second
+     opt-in per tool, annotated `destructiveHint`; `javascript` never (it runs in the browser). Each call runs as the
+     token's user: the application's role, RLS, the tool's authorization scheme, `meta.ai_tool_call` logging.
+     Authentication with a user's token of a separate `mcp` scope (the second-step rule of REST API tokens), so
+     Claude Code, Cursor and VS Code work at once. The main work: running tools without a page (`PageContext`).
+   - **v2:** OAuth 2.1 authorization code with PKCE and protected resource metadata (RFC 9728), signing in through
+     the application's own authentication (single sign-on, second step), for Claude.ai and ChatGPT connectors.
+   - **Risks:** prompt injection from row data into write tools (read-only by default, writes opted in per tool, a
+     rate limit per token); data going to the user's model provider (a switch per application, off by default,
+     perhaps per role).
+
 Priorities can change with what users need: open an
 [issue](https://github.com/pgkiln/pgkiln/issues) for a feature you miss, or see
 [CONTRIBUTING.md](CONTRIBUTING.md) to help build one.
