@@ -371,6 +371,25 @@ docker compose cp ~/apps/hr pgkiln:/tmp/hr
 docker compose exec pgkiln node bin/pgkiln.js deploy /tmp/hr --commit "$(git -C ~/apps/hr rev-parse --short HEAD)"
 ```
 
+#### When a deploy goes wrong: restore the backup, fix forward
+
+pgkiln has no rollback scripts (no "down" migrations), on purpose. A script that fails is already rolled back with
+its record, so a failed deploy leaves no half-run script behind. A script that ran can't be undone by another
+script: a dropped column or a data change is gone. So undo the two parts differently:
+
+- **The application**: on the builder's Backups page, restore the backup noted with the commit before
+  (`deploy of …`). From the command line, import the previous commit's files instead:
+  `git checkout <previous> -- app/ && pgkiln import app/ --replace`, then `git checkout HEAD -- app/`.
+  Restoring is an import too, so it can itself be undone.
+- **The database**: leave the scripts that ran as they are, and write the fix as a new script (`db/NNN+1_*.sql`),
+  committed and deployed like any other. Never edit a script that ran: pgkiln lists it as `changed` and doesn't
+  run it again.
+- **Lost data**: only a database backup (`pg_dump`, your provider's point-in-time recovery) brings it back. Make
+  one before a deploy with a script that drops or rewrites data.
+
+Write scripts that the previous version of the application can still use (add a column before the application
+reads it, drop it a release after the application stops), so that restoring the application alone is enough.
+
 ### Importing one page or component
 
 (sprint 116; APEX 26.2: APEXlang file-level import) With `--replace`, `--only` imports just the named files of a
