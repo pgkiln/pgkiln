@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.135.0] - 2026-12-12
+
 ### Added
 - **Native clients: sign-in for phone and single-page apps** (sprint 273, migration 214): OAuth 2.1 authorization
   code with PKCE (RFC 7636, RFC 8252). `/a/<alias>/oauth/authorize` signs the user in through the application (every
