@@ -20,6 +20,12 @@ export const uk: Record<MessageKey, string> = {
   'login.sign_in_link': "Увійти",
   'login.sign_out': "Вийти",
   'login.no_access': "Ваш обліковий запис ({user}) не має доступу до {app}. Зверніться до адміністратора.",
+  'oauth.title': 'Дозволити {client}?',
+  'oauth.text': '{client} хоче використовувати {app} як {user} на цьому пристрої.',
+  'oauth.allow': 'Дозволити',
+  'oauth.deny': 'Скасувати',
+  'oauth.bad_request_title': 'Посилання для входу недійсне',
+  'oauth.bad_request': 'Застосунок надіслав недійсний запит на вхід: {reason}.',
   'login.sso_failed': "Не вдалося увійти",
   'login.sso_unavailable': "Не вдалося зв'язатися з {provider}. Спробуйте пізніше.",
   // passwords

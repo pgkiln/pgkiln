@@ -20,6 +20,12 @@ export const el: Record<MessageKey, string> = {
   'login.sign_in_link': "Σύνδεση",
   'login.sign_out': "Αποσύνδεση",
   'login.no_access': "Ο λογαριασμός σας ({user}) δεν έχει πρόσβαση στην εφαρμογή {app}. Ρωτήστε έναν διαχειριστή.",
+  'oauth.title': 'Να επιτραπεί το {client};',
+  'oauth.text': 'Το {client} θέλει να χρησιμοποιήσει το {app} ως {user} σε αυτή τη συσκευή.',
+  'oauth.allow': 'Να επιτραπεί',
+  'oauth.deny': 'Ακύρωση',
+  'oauth.bad_request_title': 'Μη έγκυρος σύνδεσμος σύνδεσης',
+  'oauth.bad_request': 'Η εφαρμογή έστειλε μη έγκυρο αίτημα σύνδεσης: {reason}.',
   'login.sso_failed': "Η σύνδεση απέτυχε",
   'login.sso_unavailable': "Δεν ήταν δυνατή η επικοινωνία με {provider}. Δοκιμάστε αργότερα.",
   // passwords

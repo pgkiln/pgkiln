@@ -20,6 +20,12 @@ export const ru: Record<MessageKey, string> = {
   'login.sign_in_link': "Войти",
   'login.sign_out': "Выйти",
   'login.no_access': "У вашей учётной записи ({user}) нет доступа к {app}. Обратитесь к администратору.",
+  'oauth.title': 'Разрешить {client}?',
+  'oauth.text': '{client} хочет использовать {app} как {user} на этом устройстве.',
+  'oauth.allow': 'Разрешить',
+  'oauth.deny': 'Отмена',
+  'oauth.bad_request_title': 'Ссылка для входа недействительна',
+  'oauth.bad_request': 'Приложение отправило недействительный запрос на вход: {reason}.',
   'login.sso_failed': "Не удалось войти",
   'login.sso_unavailable': "Не удалось связаться с {provider}. Повторите попытку позже.",
   // passwords

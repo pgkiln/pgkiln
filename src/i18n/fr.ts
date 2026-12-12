@@ -20,6 +20,12 @@ export const fr: Record<MessageKey, string> = {
   'login.sign_in_link': 'Se connecter',
   'login.sign_out': 'Se déconnecter',
   'login.no_access': 'Votre compte ({user}) n’a pas accès à {app}. Contactez un administrateur.',
+  'oauth.title': 'Autoriser {client} ?',
+  'oauth.text': '{client} souhaite utiliser {app} en tant que {user} sur cet appareil.',
+  'oauth.allow': 'Autoriser',
+  'oauth.deny': 'Annuler',
+  'oauth.bad_request_title': 'Lien de connexion non valide',
+  'oauth.bad_request': "L'application a envoyé une demande de connexion non valide : {reason}.",
   'login.sso_failed': 'Échec de la connexion',
   'login.sso_unavailable': 'Impossible de joindre {provider}. Veuillez réessayer plus tard.',
   // passwords

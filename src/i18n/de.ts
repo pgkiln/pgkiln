@@ -20,6 +20,12 @@ export const de: Record<MessageKey, string> = {
   'login.sign_in_link': 'Anmelden',
   'login.sign_out': 'Abmelden',
   'login.no_access': 'Ihr Konto ({user}) hat keinen Zugriff auf {app}. Wenden Sie sich an einen Administrator.',
+  'oauth.title': '{client} zulassen?',
+  'oauth.text': '{client} möchte {app} auf diesem Gerät als {user} verwenden.',
+  'oauth.allow': 'Zulassen',
+  'oauth.deny': 'Abbrechen',
+  'oauth.bad_request_title': 'Anmeldelink ungültig',
+  'oauth.bad_request': 'Die App hat eine ungültige Anmeldeanfrage gesendet: {reason}.',
   'login.sso_failed': 'Anmeldung fehlgeschlagen',
   'login.sso_unavailable': '{provider} ist nicht erreichbar. Bitte versuchen Sie es später erneut.',
   // passwords

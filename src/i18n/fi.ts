@@ -20,6 +20,12 @@ export const fi: Record<MessageKey, string> = {
   'login.sign_in_link': "Kirjaudu sisään",
   'login.sign_out': "Kirjaudu ulos",
   'login.no_access': "Tililläsi ({user}) ei ole pääsyä sovellukseen {app}. Pyydä ylläpitäjää.",
+  'oauth.title': 'Sallitaanko {client}?',
+  'oauth.text': '{client} haluaa käyttää sovellusta {app} käyttäjänä {user} tällä laitteella.',
+  'oauth.allow': 'Salli',
+  'oauth.deny': 'Peruuta',
+  'oauth.bad_request_title': 'Kirjautumislinkki ei kelpaa',
+  'oauth.bad_request': 'Sovellus lähetti virheellisen kirjautumispyynnön: {reason}.',
   'login.sso_failed': "Kirjautuminen epäonnistui",
   'login.sso_unavailable': "Palveluun {provider} ei saatu yhteyttä. Yritä myöhemmin uudelleen.",
   // passwords

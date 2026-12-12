@@ -20,6 +20,12 @@ export const da: Record<MessageKey, string> = {
   'login.sign_in_link': "Log ind",
   'login.sign_out': "Log ud",
   'login.no_access': "Din konto ({user}) har ikke adgang til {app}. Spørg en administrator.",
+  'oauth.title': 'Tillad {client}?',
+  'oauth.text': '{client} vil bruge {app} som {user} på denne enhed.',
+  'oauth.allow': 'Tillad',
+  'oauth.deny': 'Annuller',
+  'oauth.bad_request_title': 'Ugyldigt login-link',
+  'oauth.bad_request': 'Appen sendte en ugyldig login-anmodning: {reason}.',
   'login.sso_failed': "Login mislykkedes",
   'login.sso_unavailable': "{provider} kunne ikke nås. Prøv igen senere.",
   // passwords

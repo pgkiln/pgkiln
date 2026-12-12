@@ -20,6 +20,12 @@ export const sv: Record<MessageKey, string> = {
   'login.sign_in_link': "Logga in",
   'login.sign_out': "Logga ut",
   'login.no_access': "Ditt konto ({user}) har ingen åtkomst till {app}. Fråga en administratör.",
+  'oauth.title': 'Tillåta {client}?',
+  'oauth.text': '{client} vill använda {app} som {user} på den här enheten.',
+  'oauth.allow': 'Tillåt',
+  'oauth.deny': 'Avbryt',
+  'oauth.bad_request_title': 'Inloggningslänken är ogiltig',
+  'oauth.bad_request': 'Appen skickade en ogiltig inloggningsbegäran: {reason}.',
   'login.sso_failed': "Inloggningen misslyckades",
   'login.sso_unavailable': "Det gick inte att nå {provider}. Försök igen senare.",
   // passwords

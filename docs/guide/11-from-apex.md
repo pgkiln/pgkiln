@@ -401,7 +401,7 @@ a replacement:
 |---|---|
 | AutoREST for tables and views | PostgREST (automatic for an exposed schema) |
 | Hand-written handlers (GET/POST with SQL or PL/SQL) | **REST modules** in the builder: method, path with parameters and SQL, served by pgkiln ([chapter 13](13-rest-api.md#rest-modules-in-the-builder)); or PostgREST RPC: `create function api.do_something(...)` → `POST /rpc/do_something` |
-| OAuth2 client credentials (`oauth.create_client`, `/oauth/token`) | OAuth clients: `meta.oauth_create_client()` or Builder → REST API → OAuth clients, and `POST /oauth/token` on pgkiln ([chapter 13](13-rest-api.md#oauth-clients-client-credentials)). Or tokens from your identity provider |
+| OAuth2 client credentials (`oauth.create_client`, `/oauth/token`) | OAuth clients: `meta.oauth_create_client()` or Builder → REST API → Server clients, and `POST /oauth/token` on pgkiln ([chapter 13](13-rest-api.md#oauth-clients-client-credentials)). Or tokens from your identity provider |
 | REST-enabled SQL | Not provided by PostgREST (and rarely desirable) |
 | OpenAPI/Swagger | Generated for every REST module (`…/openapi.json`) and built into PostgREST |
 

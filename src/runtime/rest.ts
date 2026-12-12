@@ -221,6 +221,17 @@ export async function caller(req: FastifyRequest, a: App, publicHandler: boolean
     if (!c) throw new RestError(401, 'The OAuth client of this token does not exist or was revoked.');
     return { user: String(claims.app_user ?? `client:${claims.client_id}`), claims, ...(c.module_limit ? { modules: c.modules } : {}) };
   }
+  if (typeof claims.grant === 'string') {
+    // (sprint 273) a native client's sign-in, read with every request: revoking the grant or the client applies at once
+    const g = await owner.one<{ username: string }>(
+      `select g.username from meta.oauth_grant g join meta.oauth_native_client c on c.id = g.client_id
+        where g.id::text = $1 and c.client_id = $2 and c.app_id = $3 and c.active and g.revoked_at is null and g.expires_at > now()`,
+      [claims.grant, String(claims.azp ?? ''), a.id],
+    );
+    if (!g || g.username !== claims.app_user) throw new RestError(401, 'This sign-in has ended or was revoked.');
+    // users of the user directory must still be active with access; other schemes (custom, database, LDAP-less) have no account
+    if (a.authentication !== 'app_users') return { user: g.username, claims };
+  }
   const acc = await owner.one(
     `select ac.username, ac.active, a.access_control = 'any_user' or exists (select 1 from meta.app_access aa where aa.app_id = a.id and aa.account_id = ac.id) as allowed
        from meta.account ac, meta.app a where lower(ac.username) = lower($1) and a.id = $2`,

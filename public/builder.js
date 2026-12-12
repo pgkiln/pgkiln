@@ -62,12 +62,28 @@
       if (focus) tabs[i].focus();
       box.dispatchEvent(new CustomEvent('pgkiln:tab', { detail: panels[i], bubbles: true }));
     };
+    const remember = (i) => {
+      if (box.hasAttribute('data-tabs-remember')) store.set(`tab.${key}`, panels[i].id);
+    };
     list.addEventListener('click', (e) => {
       const t = e.target.closest('[role=tab]');
       if (t) {
         select(tabs.indexOf(t), false);
-        if (box.hasAttribute('data-tabs-remember')) store.set(`tab.${key}`, t.getAttribute('aria-controls'));
+        remember(tabs.indexOf(t));
       }
+    });
+    // a link to a panel (#id) opens its tab (the REST API page's "Which one do I need?")
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[href^="#"]');
+      const i = a ? panels.findIndex((p) => `#${p.id}` === a.getAttribute('href')) : -1;
+      if (i < 0 || !box.classList.contains('tabs-on')) return;
+      e.preventDefault();
+      select(i, true);
+      remember(i);
+    });
+    window.addEventListener('hashchange', () => {
+      const i = panels.findIndex((p) => `#${p.id}` === window.location.hash);
+      if (i >= 0 && box.classList.contains('tabs-on')) select(i, false);
     });
     list.addEventListener('keydown', (e) => {
       const i = tabs.indexOf(document.activeElement);
@@ -85,6 +101,9 @@
     const r = remembered ? panels.findIndex((p) => p.id === remembered) : -1;
     // (sprint 202) a panel marked data-tab-force opens even so (the Page Designer's Show as JSON)
     if (r >= 0 && !panels[active]?.hasAttribute('data-tab-force')) active = r;
+    const h = window.location.hash.slice(1);
+    const hi = h ? panels.findIndex((p) => p.id === h) : -1;
+    if (hi >= 0 && !panels[active]?.hasAttribute('data-tab-force')) active = hi;
     select(Math.max(0, active), false);
     box._untab = () => {
       list.remove();

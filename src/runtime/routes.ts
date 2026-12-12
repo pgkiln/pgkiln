@@ -57,6 +57,7 @@ import { LOGIN_ERROR, LOGIN_USER, safeNext, signInForm } from './signin.ts';
 import { appMark, passkeyHost, passkeySigninRoutes, signInStyle, themeColorMeta } from './passkey-signin.ts';
 import { passwordResetRoutes } from './password-reset.ts';
 import { passwordSignIn, twoStepRoutes } from './two-step.ts';
+import { oauthAuthorizeRoutes } from './oauth-authorize.ts';
 import { carriesSecondStep, markSecondStep } from '../account-mfa.ts';
 import { devbarOf, devbarRoutes, sessionDebugLevel } from './devbar.ts';
 import { availabilityRefusal } from './availability.ts';
@@ -775,6 +776,8 @@ export async function runtimeRoutes(app: FastifyInstance) {
   // (087) "Forgot password?"
   passwordResetRoutes(app);
   twoStepRoutes(app);
+  // (sprint 273) native clients: authorization code with PKCE
+  oauthAuthorizeRoutes(app);
   // (079) the developer toolbar's session state viewer and actions
   devbarRoutes(app, loadContext);
   // (084) users' feedback

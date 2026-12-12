@@ -11,6 +11,7 @@ after(closePools);
 const NOT_EXPORTED = new Set([
   'app_access', // who may sign in: accounts are per installation
   'api_client', // OAuth clients carry secrets
+  'oauth_native_client', // (214) native clients and their sign-ins are installation data
   'session',
   'activity_log',
   'sso_pending',

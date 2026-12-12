@@ -20,6 +20,12 @@ export const ar: Record<MessageKey, string> = {
   'login.sign_in_link': "تسجيل الدخول",
   'login.sign_out': "تسجيل الخروج",
   'login.no_access': "حسابك ({user}) لا يملك صلاحية الوصول إلى {app}. اطلب ذلك من المسؤول.",
+  'oauth.title': 'هل تسمح لـ {client}؟',
+  'oauth.text': 'يريد {client} استخدام {app} بصفتك {user} على هذا الجهاز.',
+  'oauth.allow': 'السماح',
+  'oauth.deny': 'إلغاء',
+  'oauth.bad_request_title': 'رابط تسجيل الدخول غير صالح',
+  'oauth.bad_request': 'أرسل التطبيق طلب تسجيل دخول غير صالح: {reason}.',
   'login.sso_failed': "تعذّر تسجيل الدخول",
   'login.sso_unavailable': "تعذّر الاتصال بـ {provider}. حاول لاحقًا.",
   // passwords

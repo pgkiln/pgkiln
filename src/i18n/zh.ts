@@ -20,6 +20,12 @@ export const zh: Record<MessageKey, string> = {
   'login.sign_in_link': "登录",
   'login.sign_out': "退出登录",
   'login.no_access': "您的账户 ({user}) 无权访问 {app}。请联系管理员。",
+  'oauth.title': '允许 {client}?',
+  'oauth.text': '{client} 想在此设备上以 {user} 身份使用 {app}。',
+  'oauth.allow': '允许',
+  'oauth.deny': '取消',
+  'oauth.bad_request_title': '登录链接无效',
+  'oauth.bad_request': '应用发送了无效的登录请求:{reason}。',
   'login.sso_failed': "登录失败",
   'login.sso_unavailable': "无法连接 {provider}。请稍后重试。",
   // passwords

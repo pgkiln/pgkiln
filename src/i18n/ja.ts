@@ -20,6 +20,12 @@ export const ja: Record<MessageKey, string> = {
   'login.sign_in_link': "サインイン",
   'login.sign_out': "サインアウト",
   'login.no_access': "アカウント ({user}) には {app} へのアクセス権がありません。管理者に問い合わせてください。",
+  'oauth.title': '{client} を許可しますか?',
+  'oauth.text': '{client} がこのデバイスで {user} として {app} を使用しようとしています。',
+  'oauth.allow': '許可',
+  'oauth.deny': 'キャンセル',
+  'oauth.bad_request_title': 'サインイン・リンクが無効です',
+  'oauth.bad_request': 'アプリが無効なサインイン要求を送信しました: {reason}。',
   'login.sso_failed': "サインインに失敗しました",
   'login.sso_unavailable': "{provider} に接続できませんでした。後でもう一度お試しください。",
   // passwords
