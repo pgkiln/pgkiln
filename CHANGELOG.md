@@ -5,6 +5,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Native clients: sign-in for phone and single-page apps** (sprint 273, migration 214): OAuth 2.1 authorization
+  code with PKCE (RFC 7636, RFC 8252). `/a/<alias>/oauth/authorize` signs the user in through the application (every
+  sign-in method and the second step), asks *Allow …?* and sends a one-time code to a registered redirect URI;
+  `/oauth/token` exchanges it (`grant_type=authorization_code`) for an access token and a refresh token that rotates
+  (`grant_type=refresh_token`, a replaced one used again ends the sign-in); `/oauth/revoke` signs out (RFC 7009).
+  REST modules and AutoREST check the sign-in at every request, so **REST API → App sign-in → Sign out all devices**,
+  `meta.oauth_revoke_grants()` and revoking the client apply at once. Clients in the builder or with
+  `meta.oauth_create_native_client()`; the HR example's `hr-mobile`
+  ([chapter 13](docs/guide/13-rest-api.md#native-clients-authorization-code-with-pkce)).
+
+### Changed
+- **The REST API page has tabs**: *Which one do I need?* explains who each way in is for, and **Data API**,
+  **Developer tokens**, **Server clients** and **App sign-in** each get a tab (reopened when you come back; a
+  link to `#<tab id>` opens one; builder tabs generally now follow such links).
+
 ## [0.134.0] - 2026-12-04
 
 ### Added

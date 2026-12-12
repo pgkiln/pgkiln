@@ -20,6 +20,12 @@ export const pl: Record<MessageKey, string> = {
   'login.sign_in_link': "Zaloguj się",
   'login.sign_out': "Wyloguj się",
   'login.no_access': "Twoje konto ({user}) nie ma dostępu do {app}. Poproś administratora.",
+  'oauth.title': 'Zezwolić {client}?',
+  'oauth.text': '{client} chce używać {app} jako {user} na tym urządzeniu.',
+  'oauth.allow': 'Zezwól',
+  'oauth.deny': 'Anuluj',
+  'oauth.bad_request_title': 'Nieprawidłowy link logowania',
+  'oauth.bad_request': 'Aplikacja wysłała nieprawidłowe żądanie logowania: {reason}.',
   'login.sso_failed': "Logowanie nie powiodło się",
   'login.sso_unavailable': "Nie można połączyć się z {provider}. Spróbuj później.",
   // passwords

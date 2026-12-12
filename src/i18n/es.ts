@@ -20,6 +20,12 @@ export const es: Record<MessageKey, string> = {
   'login.sign_in_link': 'Iniciar sesión',
   'login.sign_out': 'Cerrar sesión',
   'login.no_access': 'Su cuenta ({user}) no tiene acceso a {app}. Consulte a un administrador.',
+  'oauth.title': '¿Permitir {client}?',
+  'oauth.text': '{client} quiere usar {app} como {user} en este dispositivo.',
+  'oauth.allow': 'Permitir',
+  'oauth.deny': 'Cancelar',
+  'oauth.bad_request_title': 'Enlace de inicio de sesión no válido',
+  'oauth.bad_request': 'La aplicación envió una solicitud de inicio de sesión no válida: {reason}.',
   'login.sso_failed': 'Error al iniciar sesión',
   'login.sso_unavailable': 'No se ha podido conectar con {provider}. Vuelva a intentarlo más tarde.',
   // passwords

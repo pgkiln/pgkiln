@@ -20,6 +20,12 @@ export const it: Record<MessageKey, string> = {
   'login.sign_in_link': "Accedi",
   'login.sign_out': "Esci",
   'login.no_access': "Il tuo account ({user}) non ha accesso a {app}. Chiedi a un amministratore.",
+  'oauth.title': 'Consentire {client}?',
+  'oauth.text': '{client} vuole usare {app} come {user} su questo dispositivo.',
+  'oauth.allow': 'Consenti',
+  'oauth.deny': 'Annulla',
+  'oauth.bad_request_title': 'Link di accesso non valido',
+  'oauth.bad_request': "L'app ha inviato una richiesta di accesso non valida: {reason}.",
   'login.sso_failed': "Accesso non riuscito",
   'login.sso_unavailable': "Impossibile raggiungere {provider}. Riprova più tardi.",
   // passwords

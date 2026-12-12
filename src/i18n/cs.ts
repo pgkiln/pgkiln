@@ -20,6 +20,12 @@ export const cs: Record<MessageKey, string> = {
   'login.sign_in_link': "Přihlásit se",
   'login.sign_out': "Odhlásit se",
   'login.no_access': "Váš účet ({user}) nemá přístup k {app}. Požádejte správce.",
+  'oauth.title': 'Povolit {client}?',
+  'oauth.text': '{client} chce na tomto zařízení používat {app} jako {user}.',
+  'oauth.allow': 'Povolit',
+  'oauth.deny': 'Zrušit',
+  'oauth.bad_request_title': 'Neplatný přihlašovací odkaz',
+  'oauth.bad_request': 'Aplikace odeslala neplatný požadavek na přihlášení: {reason}.',
   'login.sso_failed': "Přihlášení se nezdařilo",
   'login.sso_unavailable': "Nelze se spojit s {provider}. Zkuste to později.",
   // passwords
