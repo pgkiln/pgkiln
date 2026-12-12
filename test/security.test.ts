@@ -21946,3 +21946,43 @@ describe('sprint 273 native clients (authorization code with PKCE)', () => {
       await assert.rejects(owner.query(`select meta.oauth_create_native_client('hr', $1, $2)`, [`sec-bad-${Date.now()}`, uris]), /Redirect URIs/);
   });
 });
+
+describe('sprint 274 document templates handed to a function, after REST handlers', () => {
+  // meta.document_call hands a PDF to a function the server calls: only the application's own (text, bytea, text),
+  // as the application's role, for this application. The registration is a setting application code can write, so
+  // the server checks it again: a forged one naming pgkiln's own function, or another application, is never called.
+  test('the function is the application\'s own, called with the application role\'s privileges', async () => {
+    const { issueApiToken } = await import('../src/api.ts');
+    const token = (await issueApiToken(appId, 'king', 1)).token;
+    await owner.query(`create or replace function hr.sec274_secret(p_key text, p_content bytea, p_filename text) returns void
+      language sql as $$ insert into hr.emp_document (empno, filename, mime_type, content) values (7788, 'sec274-secret', 'x', p_content) $$`);
+    await owner.query('revoke all on function hr.sec274_secret(text, bytea, text) from public, hr_app');
+    await owner.query(`create or replace function meta.sec274_inside(p_key text, p_content bytea, p_filename text) returns void
+      language sql as $$ insert into hr.emp_document (empno, filename, mime_type, content) values (7788, 'sec274-inside', 'x', p_content) $$`);
+    await owner.query('grant execute on function meta.sec274_inside(text, bytea, text) to hr_app');
+    const other = (await owner.one(`select id from meta.app where alias <> 'hr' order by id limit 1`))?.id ?? 0;
+    const inside = (await owner.one(`select 'meta.sec274_inside(text, bytea, text)'::regprocedure::oid as oid`)).oid;
+    const mine = (await owner.one(`select 'hr.keep_record(text, bytea, text)'::regprocedure::oid as oid`)).oid;
+    const run = async (source: string) => {
+      await owner.query(`delete from meta.rest_module where app_id = $1 and name = 'sec274'`, [appId]);
+      await owner.query(`insert into meta.rest_module (app_id, name, title, handlers) values ($1, 'sec274', 'sec274', $2)`,
+        [appId, JSON.stringify([{ method: 'POST', path: 'go', type: 'plpgsql', source }])]);
+      return (await app.inject({ method: 'POST', url: '/a/hr/rest/sec274/go', headers: { authorization: `Bearer ${token}` } })).statusCode;
+    };
+    const forge = (call: number, app: number) => `begin
+      perform set_config('pgkiln.document_pdf', jsonb_build_object(gen_random_uuid()::text, jsonb_build_object(
+        'app', ${app}, 'template', 'EMPLOYEE_RECORD', 'items', '{"P3_EMPNO": 7788}'::jsonb, 'call', ${call}, 'key', '7788'))::text, true);
+      perform meta.rest_reply('{}'::jsonb, 200);
+    end`;
+    try {
+      assert.ok(await run(`begin perform meta.document_call('EMPLOYEE_RECORD', '{"P3_EMPNO": 7788}', 'meta.sec274_inside(text, bytea, text)', 'k'); end`) >= 400, 'pgkiln\'s schema refused');
+      assert.ok(await run(`begin perform meta.document_call('EMPLOYEE_RECORD', '{"P3_EMPNO": 7788}', 'hr.sec274_secret(text, bytea, text)', 'k'); end`) >= 400, 'no execute privilege for the application role');
+      assert.equal(await run(forge(inside, appId)), 200, 'a forged registration of pgkiln\'s own function is skipped');
+      assert.equal(await run(forge(mine, other)), 200, 'one of another application is skipped');
+      assert.equal((await owner.one(`select count(*)::int as n from hr.emp_document where filename like 'sec274-%' or (filename like 'record-%' and uploaded_at > now() - interval '1 minute')`)).n, 0);
+    } finally {
+      await owner.query(`delete from meta.rest_module where app_id = $1 and name = 'sec274'`, [appId]);
+      await owner.query('drop function if exists hr.sec274_secret(text, bytea, text), meta.sec274_inside(text, bytea, text)');
+    }
+  });
+});

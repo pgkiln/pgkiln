@@ -6,11 +6,15 @@ import { jwtSecret } from '../api.ts';
 import { applyBinds, RESERVED_BINDS, splitStatements, type BindValues } from '../binds.ts';
 import { owner, runtime } from '../db.ts';
 import { english } from '../i18n.ts';
-import { loadApp, type App } from '../metadata.ts';
+import { loadApp, type App, type Page } from '../metadata.ts';
+import type { Session } from '../session.ts';
+import { PageCss } from '../css.ts';
+import { renderPendingDocuments } from './document-pdf.ts';
+import { resolveLocale } from './locale.ts';
 import { clientIp } from '../session.ts';
 import { createHash } from 'node:crypto';
 import { PassThrough } from 'node:stream';
-import { publicError, writeOut } from './context.ts';
+import { publicError, writeOut, type PageContext } from './context.ts';
 import { DO_TAG, HandlerInputError, mediaResponse, runPlpgsql, setBinds } from './rest-handlers.ts';
 import { logActivity } from '../session.ts';
 import { MAX_BODY, receive, webhookProblems, WebhookRefused, type WebhookConfig } from '../webhooks.ts';
@@ -173,6 +177,24 @@ export class RestError extends Error {
   constructor(readonly status: number, message: string) {
     super(message);
   }
+}
+
+/**
+ * (sprint 274) The documents a handler asked for (meta.document_pdf mail attachments, meta.document_call): drawn now,
+ * in its transaction and as the application's role, as after a page's process. No page and no session: the handler's
+ * binds are the template's items (its own p_items win). Nothing asked: one query.
+ */
+async function drawDocuments(c: pg.PoolClient, req: FastifyRequest, a: App, who: Caller, binds: BindValues) {
+  if (!(await c.query(`select coalesce(current_setting('pgkiln.document_pdf', true), '') not in ('', '{}') as asked`)).rows[0].asked) return;
+  const roles = Array.isArray(who.claims?.roles) ? (who.claims.roles as unknown[]).map(String) : [];
+  const session: Session = { id: '', app_id: a.id, username: who.user, csrf_token: '', state: Object.fromEntries(Object.entries(binds).map(([k, v]) => [k, v ?? null])), roles };
+  const page = { page_no: 0, items: [], regions: [], buttons: [], dynamic_actions: [], validations: [], processes: [], computations: [], branches: [] } as unknown as Page;
+  const ctx: PageContext = {
+    app: a, page, session, base: `/a/${a.alias}`, params: new URLSearchParams(), request: '', user: who.user, roles,
+    ip: clientIp(req), errors: { page: [], items: {} }, messages: [], dialog: false, authzCache: new Map(), detached: [],
+    css: new PageCss(), nonce: '', locale: await resolveLocale(req, a, session), client: c,
+  };
+  await renderPendingDocuments(ctx);
 }
 
 export interface Caller {
@@ -400,6 +422,7 @@ async function handle(req: FastifyRequest, reply: FastifyReply) {
         if (!role || role.bad) throw new RestError(403, 'This endpoint would run as a role that bypasses row level security or owns pgkiln: refused. Give the application its own database role.');
         if (h.type === 'plpgsql') {
           const out = await runPlpgsql(c, h.source);
+          await drawDocuments(c, req, a, who, binds);
           const status = out.status ?? (out.body === undefined ? 204 : h.status ?? (req.method === 'POST' ? 201 : 200));
           return { status, body: out.body, headers: out.headers };
         }
@@ -443,6 +466,7 @@ async function handle(req: FastifyRequest, reply: FastifyReply) {
         }
         let last: pg.QueryResult | undefined;
         for (const stmt of splitStatements(sql)) last = await c.query(stmt);
+        await drawDocuments(c, req, a, who, binds);
         const row = last?.rows?.[0];
         return row ? { status: h.status ?? (req.method === 'POST' ? 201 : 200), body: row } : { status: 204, body: undefined };
       } finally {
