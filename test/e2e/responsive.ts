@@ -1125,7 +1125,7 @@ export function viewportTests(vp: keyof typeof VIEWPORTS) {
         for (const [name, url] of Object.entries(urls)) {
           const res = await page.goto(`${base}${url}`);
           // a change of #hash alone stays on the page: no response
-          if (!(url.includes('#') && res === null)) assert.equal(res?.status(), 200, name);
+          if (!(String(url).includes('#') && res === null)) assert.equal(res?.status(), 200, name);
           await check(page, `builder-${name}`, vp);
           // (sprint 75) the SQL Workshop's tabs never scroll sideways (main tabs and a More menu)
           if (await page.locator('.sw-tabs').count())
