@@ -6,7 +6,8 @@ Released changes are in the [changelog](CHANGELOG.md).
 
 ## Where it stands
 
-- **Current release:** 0.134.0 (December 2026): an application's database scripts tracked per database
+- **Current release:** 0.135.0 (December 2026): sign-in for phone and single-page apps (OAuth authorization code with
+  PKCE, rotating refresh tokens, sign out everywhere) and a REST API page with a tab per way in. 0.134.0 before it: an application's database scripts tracked per database
   (`pgkiln scripts`) and `pgkiln deploy <repo>` (scripts, then import --replace --check). 0.133.0 before it: the PDF viewer region (`pdf`): a PDF drawn in the page by the
   bundled pdf.js, with zoom, also on phones. 0.132.0 before it: document templates that draw on an existing PDF (`<pdf src>` with
   `<stamp>`: a signature, name and date on a form's page), downloads of files kept in object storage (OneDrive,
