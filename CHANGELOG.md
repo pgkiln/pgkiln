@@ -15,6 +15,10 @@ All notable changes to this project are documented here. The format follows
   it calls. The HR example's `POST /a/hr/rest/v1/employees/:empno/record`
   ([chapter 13](docs/guide/13-rest-api.md#documents-and-mail-from-a-handler)).
 
+### Fixed
+- A file item with several files listed them by their key as text, so a key with a digit more (100000) came before
+  99999; they are in key order again.
+
 ## [0.135.0] - 2026-12-12
 
 ### Added
