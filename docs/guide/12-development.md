@@ -493,7 +493,9 @@ src/
                            table cells and paragraphs (partsOf/drawParts), shadowedBuiltIns (query columns named like a built-in)
     documents.ts           ?doc=NAME: a template filled with the page's values
     document-pdf.ts        meta.document_pdf references drawn after each process into mail attachments; send_email document attachments (sprint 237);
-                           meta.document_temp_file's temporary files drawn the same way (meta.document_pending, migration 202; sprint 245)
+                           meta.document_temp_file's temporary files drawn the same way (meta.document_pending, migration 202; sprint 245);
+                           meta.document_call's PDFs handed to the application's function (migration 215; sprint 274), also after
+                           REST handlers (rest.ts drawDocuments)
     maps.ts                map region (data for Leaflet: layers with a query each, markers, clusters or heat, PostGIS geometry as GeoJSON, report filter by area or distance; list fallback, head assets)
     spatial.ts             spatial filtering on the server: map area and distance parsing, PostGIS detection and SQL (ST_Intersects, ST_DWithin), lat/lng fallback (bounding box, haversine)
     pwa.ts                 Progressive Web App: manifest, service worker route, icons (PNG encoder), offline page
@@ -1010,6 +1012,8 @@ test/
   large-tables.test.ts     row ranges, max_rows, row limits, lazy regions, region caching, streamed downloads (HR page 25)
   grid.test.ts             interactive grid: aggregates, layouts per user, saved grid reports, master-detail, row actions (HR page 27)
   custom-auth.test.ts      custom authentication: function body, named function, post-authentication code, builder settings
+  document-call.test.ts (sprint 274) meta.document_call from REST handlers and page processes, mail attachments of a
+                           handler, refused functions (HR part 131: POST employees/:empno/record)
   document-temp-file.test.ts (sprint 245, MG-18/26) meta.document_temp_file (HR part 109: Keep a copy), images and <br> in
                            cells and paragraphs (positions read from the PDF), the Advisor's built-in column warning
   item-texts-auth-user.test.ts (sprint 241, MG-10/11/13/15) placeholders, &ITEM. in labels, page template no_navigation,

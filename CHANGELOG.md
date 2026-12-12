@@ -5,6 +5,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Document templates from REST handlers** (sprint 274, migration 215): an `sql` or `plpgsql` handler's
+  `meta.document_pdf` mail attachments are drawn when the handler ends, as after a page's process. New
+  `meta.document_call(template, items, function, key)` draws the PDF and hands it to the application's own
+  `function(key text, content bytea, filename text)` in the same transaction, as the application's role: attach it
+  to a mail and keep a copy in one go, where a handler has no session for `meta.document_temp_file` (pages too).
+  Only the application's own functions with exactly those arguments; the server checks the registration again when
+  it calls. The HR example's `POST /a/hr/rest/v1/employees/:empno/record`
+  ([chapter 13](docs/guide/13-rest-api.md#documents-and-mail-from-a-handler)).
+
+### Fixed
+- A file item with several files listed them by their key as text, so a key with a digit more (100000) came before
+  99999; they are in key order again.
+
 ## [0.135.0] - 2026-12-12
 
 ### Added

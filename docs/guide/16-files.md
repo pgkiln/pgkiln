@@ -960,6 +960,16 @@ a page (a job, psql) fails with a clear message. The template's authorization sc
 the employee form stores the `EMPLOYEE_RECORD` template (a logo beside the title) among the
 employee's documents (`examples/hr/hr_109_document_temp_file.sql`).
 
+**Handed to a function.** (sprint 274) `meta.document_call(template, items, function, key)` draws the PDF
+when the process or [REST handler](13-rest-api.md#documents-and-mail-from-a-handler) ends and calls the
+application's `function(key text, content bytea, filename text)` with it, in the same transaction, as the
+application's role: to attach it to a mail it queued, keep a copy, or both, in one go. This is how a REST
+handler, which has no session for `meta.document_temp_file`, gets a PDF. Only a function of the application's
+own schemas (not pgkiln's or PostgreSQL's) with exactly those three arguments, which the application's role may
+execute; `filename` is the template's file name. A function that fails fails the process. The HR sample's
+`POST /a/hr/rest/v1/employees/:empno/record` keeps the employee record this way
+(`examples/hr/hr_131_document_call.sql`).
+
 In the builder, **Preview PDF** under the template fills it with item values you type
 (`P3_EMPNO=7839`), as the application's role, in a transaction that is rolled back. The template's
 tags are checked when you save it; the Advisor also checks the query and templates that buttons

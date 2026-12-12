@@ -177,6 +177,37 @@ The HR example's module `crm` has `PUT files/:name` (`examples/hr/hr_107_send_fi
 ranges); page 71 sends a file item's upload to it with
 [`meta.web_request(..., p_body_blob)`](09-reference.md#binary-request-bodies-files).
 
+### Documents and mail from a handler
+
+(sprint 274) An `sql` or `plpgsql` handler can mail a [document template](16-files.md#document-templates) as PDF, as a
+page's process does: `meta.add_mail_attachment(id, meta.document_pdf('ORDER_SHEET', jsonb_build_object('P3_ID', 42)),
+'order.pdf')` is drawn when the handler ends, in its transaction. A handler can't read a PDF it asked for (the server
+draws it after the handler) and has no session for `meta.document_temp_file`; to keep one, hand it to a function of the
+application with `meta.document_call(template, items, function, key)`: the server draws the PDF and calls
+`function(key text, content bytea, filename text)` in the same transaction, as the application's role. The function
+can attach it to a mail and store a copy; the key (text, at most 1,000 characters) says which:
+
+```sql
+create function sales.order_pdf(p_key text, p_content bytea, p_filename text) returns void language sql as $$
+  select meta.add_mail_attachment((p_key::jsonb ->> 'mail')::bigint, p_content, p_filename, 'application/pdf');
+  insert into sales.order_document (order_id, filename, content) values ((p_key::jsonb ->> 'order')::int, p_filename, p_content);
+$$;
+```
+
+```sql
+-- the handler of POST orders/:key/send
+declare v bigint := meta.send_mail('office@example.com', 'Order ' || :KEY, '<p>The order is attached.</p>');
+begin
+  perform meta.document_call('ORDER_SHEET', jsonb_build_object('P3_ID', :KEY::int), 'sales.order_pdf(text, bytea, text)',
+                             jsonb_build_object('mail', v, 'order', :KEY::int)::text);
+  perform meta.rest_reply(jsonb_build_object('sent', true), 200);
+end
+```
+
+The handler's binds are the template's items too (`items` win). If the function fails, the handler fails (400 with
+its message) and nothing commits. The HR example's `POST employees/:empno/record` (module `v1`,
+`examples/hr/hr_131_document_call.sql`) keeps the employee record among the employee's documents.
+
 ## Webhooks
 
 (sprint 177, migration 161) A handler of source type **Webhook** receives another system's events: a payment

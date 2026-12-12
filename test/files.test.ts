@@ -252,6 +252,17 @@ describe('several files per upload item', () => {
     assert.equal((await jones.get(own)).statusCode, 404, 'hidden by row level security');
   });
 
+  // (sprint 274) the stored files in key order, numbers as numbers: 99999 before 100000 (a text sort put 100000 first)
+  test('stored files are listed in the order of their key, across a digit more', async () => {
+    await owner.query(`delete from hr.emp_document where empno = ${EMP}`);
+    await owner.query(`insert into hr.emp_document (id, empno, filename, mime_type, content) overriding system value
+                       values (99999, ${EMP}, 'first.pdf', 'application/pdf', $1), (100000, ${EMP}, 'second.pdf', 'application/pdf', $1)`, [PDF]);
+    const { page } = await openForm();
+    const shown = [...page.body.matchAll(/(first|second)\.pdf/g)].map((m) => m[1]);
+    assert.deepEqual([...new Set(shown)], ['first', 'second']);
+    await owner.query(`delete from hr.emp_document where id in (99999, 100000)`);
+  });
+
   test('deleting the employee deletes the documents', async () => {
     const empno = (await owner.one(`insert into hr.emp (ename, job, deptno, hiredate, sal) values ('TEMP', 'CLERK', 10, current_date, 1000) returning empno`)).empno;
     try {

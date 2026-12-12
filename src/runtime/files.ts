@@ -307,7 +307,8 @@ export async function storedFiles(ctx: PageContext, item: Item): Promise<FileInf
   const c = ctx.client!;
   const res = await savepoint(c, async () =>
     c.query({
-      text: `select ${ident(child.key)}::text, ${fileColumns(item, 'size')} from ${await resolveTable(c, child.table)} where ${ident(child.parent)} = ${literal(pk)}${filterSql(child.filter)} order by ${ident(child.key)}`,
+      // (sprint 274) named apart: "order by id" would sort the text output column (1000 before 999), not the key
+      text: `select ${ident(child.key)}::text as __file_key, ${fileColumns(item, 'size')} from ${await resolveTable(c, child.table)} where ${ident(child.parent)} = ${literal(pk)}${filterSql(child.filter)} order by ${ident(child.key)}`,
       rowMode: 'array',
     }),
   );
