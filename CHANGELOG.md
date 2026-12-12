@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.136.0] - 2026-12-12
+
 ### Added
 - **Document templates from REST handlers** (sprint 274, migration 215): an `sql` or `plpgsql` handler's
   `meta.document_pdf` mail attachments are drawn when the handler ends, as after a page's process. New
