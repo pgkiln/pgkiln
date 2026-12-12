@@ -1785,8 +1785,7 @@ a.cp-type:hover, a.cp-type:focus-visible { border-color: var(--accent); }
 .api-status li.is-ok > span:first-child { color: var(--success); }
 .api-status li.is-bad { border-color: var(--danger); }
 .api-status li.is-bad > span:first-child { color: var(--danger); font-weight: 700; }
-.api-top { align-items: start; }
-.api-top form > .field + .field { margin-top: 0.9rem; }
+.api-tabs form > .field + .field { margin-top: 0.9rem; }
 .api-sub { font-size: 0.95rem; margin: 1.25rem 0 0.5rem; }
 .api-new > summary { list-style: none; display: inline-flex; }
 .api-new > summary::-webkit-details-marker { display: none; }
@@ -1796,6 +1795,14 @@ a.cp-type:hover, a.cp-type:focus-visible { border-color: var(--accent); }
 .api-client-actions select { width: auto; min-height: 0; padding-block: 0.2rem; font-size: 0.8125rem; }
 .api-client-actions .inline-form { display: flex; gap: 6px; align-items: center; }
 .api-clients td.actions { text-align: end; }
+.api-picks ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; padding: 0; margin: 0 0 1rem; }
+.api-pick { display: flex; flex-direction: column; gap: 4px; height: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--muted); text-decoration: none; font-size: 0.875rem; }
+.api-pick strong { color: var(--text); font-size: 0.95rem; }
+.api-pick:hover, .api-pick:focus-visible { border-color: var(--accent); }
+.api-tabs > .tablist { background: none; padding: 0; margin-bottom: 1rem; }
+.api-lead { max-width: 80ch; margin: 0 0 0.75rem; }
+.api-tabs .region-body > p code { overflow-wrap: anywhere; }
+@media (max-width: 640px) { .api-pick { padding: 8px 12px; gap: 2px; } .api-picks ul { gap: 6px; } }
 
 /* (UX-2) Page Designer on a short window: the gallery folded to its tabs (builder.js), Save at hand */
 @media (min-width: 1024px) {

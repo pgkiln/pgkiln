@@ -203,6 +203,8 @@ src/
                            Stripe, constant time), receive() (signature, event id, meta.webhook_event), webhookTick() (claim
                            with a lease, the handler's block as the app role, retries), startWebhookRunner(), the purge
   api.ts                   REST API tokens for PostgREST, API role checks
+  oauth.ts                 /oauth/token: client credentials; (sprint 273, migration 214) native clients: authorization_code with
+                           PKCE (exchangeCode), refresh_token with rotation and reuse detection (refreshGrant), /oauth/revoke
   builder-tokens.ts        (sprint 194, NX-F4, migration 171) personal builder tokens: createToken (pgkb_ + 256 random bits, sha256
                            only), tokensOf, revokeToken / revokeTokensOf, checkToken (Bearer header only; expiry, revocation,
                            workspace membership and the two-factor rule looked up at every request; tokenThrottled per address);
@@ -495,6 +497,8 @@ src/
     maps.ts                map region (data for Leaflet: layers with a query each, markers, clusters or heat, PostGIS geometry as GeoJSON, report filter by area or distance; list fallback, head assets)
     spatial.ts             spatial filtering on the server: map area and distance parsing, PostGIS detection and SQL (ST_Intersects, ST_DWithin), lat/lng fallback (bounding box, haversine)
     pwa.ts                 Progressive Web App: manifest, service worker route, icons (PNG encoder), offline page
+    oauth-authorize.ts     (sprint 273) /a/:alias/oauth/authorize for native clients: client and redirect URI checked first,
+                           sign-in through the application, the Allow form (CSRF), a one-time code to the redirect URI
     rest.ts                REST modules: handler and template checks, matching, bearer tokens, module privilege, the constrained-role
                            check, execution (collections stream from a cursor), OpenAPI (templates, documented parameters, roles)
                            (sprint 175) etagOf() / noneMatch(): an ETag on a GET's answer, 304 for If-None-Match (after the handler ran)

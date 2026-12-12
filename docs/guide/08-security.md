@@ -705,7 +705,7 @@ A form posted after the time ran out is not processed: the user confirms, comes 
 
 #### REST API tokens
 
-A developer's **REST API → Issue a token** acts as an account without its sign-in, so it is refused for accounts the
+A developer's **REST API → Developer tokens** acts as an account without its sign-in, so it is refused for accounts the
 application requires a second step of. Turn on **REST API → Users create their own tokens** and those users (and
 everyone else) create a token on *My account → REST API token* instead; one who must use two-factor sign-in gives a
 second step first when their last one is older than 15 minutes. The token is shown once. MCP has no tokens for

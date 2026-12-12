@@ -6,7 +6,7 @@
 
 /** Path segments of /a/<app>/… the runtime uses itself (routes.ts and friends): never a page alias. */
 export const RESERVED_PAGE_ALIASES: readonly string[] = [
-  'account', 'autorest', 'login', 'logout', 'notifications', 'offline', 'password', 'push',
+  'account', 'autorest', 'login', 'logout', 'notifications', 'oauth', 'offline', 'password', 'push',
   'reports', 'rest', 'session', 'sso', 'static', 'tasks', 'telemetry', 'tz', 'workflows',
   'workspace-files',
 ];

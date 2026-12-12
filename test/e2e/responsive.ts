@@ -174,6 +174,8 @@ export function viewportTests(vp: keyof typeof VIEWPORTS) {
       await page.locator('.region-grid:not([aria-busy]) tr[data-row] .row-menu').first().waitFor();
       await check(page, 'app-27-selected', vp);
       await page.locator('.region-grid tr[data-row] .row-menu > summary').last().click();
+      // app.js places the panel on the toggle event, which comes after the click
+      await page.waitForFunction(() => [...document.querySelectorAll<HTMLElement>('.row-menu[open] .menu-panel')].every((m) => m.style.position === 'fixed'));
       await check(page, 'app-27-row-menu', vp);
       await page.locator('.region-grid .grid-actions-menu > summary').last().click();
       await check(page, 'app-27-actions', vp);
@@ -696,6 +698,9 @@ export function viewportTests(vp: keyof typeof VIEWPORTS) {
         theme_roller: `/builder/apps/${appId}/theme`,
         activity: `/builder/apps/${appId}/activity`,
         api: `/builder/apps/${appId}/api`,
+        // the REST API page's tabs open from the address (#id): the client tables are checked too
+        api_server: `/builder/apps/${appId}/api#api-server`,
+        api_app: `/builder/apps/${appId}/api#api-app`,
         search: `/builder/apps/${appId}/search?q=empno`,
         advisor: `/builder/apps/${appId}/advisor`,
         // (sprint 138) an application's Utilities: the page, object dependencies, change history (a change with its diff), upgrade, UI defaults, icons
@@ -1119,7 +1124,8 @@ export function viewportTests(vp: keyof typeof VIEWPORTS) {
       try {
         for (const [name, url] of Object.entries(urls)) {
           const res = await page.goto(`${base}${url}`);
-          assert.equal(res?.status(), 200, name);
+          // a change of #hash alone stays on the page: no response
+          if (!(url.includes('#') && res === null)) assert.equal(res?.status(), 200, name);
           await check(page, `builder-${name}`, vp);
           // (sprint 75) the SQL Workshop's tabs never scroll sideways (main tabs and a More menu)
           if (await page.locator('.sw-tabs').count())

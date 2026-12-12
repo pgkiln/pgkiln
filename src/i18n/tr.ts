@@ -20,6 +20,12 @@ export const tr: Record<MessageKey, string> = {
   'login.sign_in_link': "Oturum aç",
   'login.sign_out': "Oturumu kapat",
   'login.no_access': "Hesabınızın ({user}) {app} uygulamasına erişimi yok. Bir yöneticiye başvurun.",
+  'oauth.title': '{client} izin verilsin mi?',
+  'oauth.text': '{client}, bu cihazda {app} uygulamasını {user} olarak kullanmak istiyor.',
+  'oauth.allow': 'İzin ver',
+  'oauth.deny': 'İptal',
+  'oauth.bad_request_title': 'Oturum açma bağlantısı geçersiz',
+  'oauth.bad_request': 'Uygulama geçersiz bir oturum açma isteği gönderdi: {reason}.',
   'login.sso_failed': "Oturum açılamadı",
   'login.sso_unavailable': "{provider} hizmetine ulaşılamadı. Lütfen daha sonra tekrar deneyin.",
   // passwords

@@ -20,6 +20,12 @@ export const ko: Record<MessageKey, string> = {
   'login.sign_in_link': "로그인",
   'login.sign_out': "로그아웃",
   'login.no_access': "계정({user})에 {app} 액세스 권한이 없습니다. 관리자에게 문의하세요.",
+  'oauth.title': '{client}을(를) 허용하시겠습니까?',
+  'oauth.text': '{client}이(가) 이 기기에서 {user}(으)로 {app}을(를) 사용하려고 합니다.',
+  'oauth.allow': '허용',
+  'oauth.deny': '취소',
+  'oauth.bad_request_title': '로그인 링크가 유효하지 않음',
+  'oauth.bad_request': '앱이 잘못된 로그인 요청을 보냈습니다: {reason}.',
   'login.sso_failed': "로그인 실패",
   'login.sso_unavailable': "{provider}에 연결할 수 없습니다. 나중에 다시 시도하세요.",
   // passwords

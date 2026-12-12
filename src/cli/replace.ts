@@ -36,6 +36,8 @@ export const REPLACED = [
 ];
 /** Tables of an application that belong to the installation: kept. */
 export const KEPT = ['app_access', 'api_client', 'session', 'sso_pending',
+  // (214) native clients and their sign-ins (grants, codes hang off the client)
+  'oauth_native_client',
   // (184) authorization code flows of web credentials in flight
   'web_credential_pending', 'saved_report', 'persistent_login', 'task', 'workflow', 'process_job',
   // (087) password reset links of this installation's accounts

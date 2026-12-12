@@ -20,6 +20,12 @@ export const nb: Record<MessageKey, string> = {
   'login.sign_in_link': "Logg inn",
   'login.sign_out': "Logg ut",
   'login.no_access': "Kontoen din ({user}) har ikke tilgang til {app}. Spør en administrator.",
+  'oauth.title': 'Tillate {client}?',
+  'oauth.text': '{client} vil bruke {app} som {user} på denne enheten.',
+  'oauth.allow': 'Tillat',
+  'oauth.deny': 'Avbryt',
+  'oauth.bad_request_title': 'Ugyldig påloggingslenke',
+  'oauth.bad_request': 'Appen sendte en ugyldig påloggingsforespørsel: {reason}.',
   'login.sso_failed': "Påloggingen mislyktes",
   'login.sso_unavailable': "Fikk ikke kontakt med {provider}. Prøv igjen senere.",
   // passwords

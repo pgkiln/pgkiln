@@ -21914,3 +21914,35 @@ describe('sprint 268 document stamp pdf', () => {
     assert.match(pdfText(await draw(html)).replace(/\s+/g, ' '), /pdf src=/, 'drawn as its text');
   });
 });
+
+describe('sprint 273 native clients (authorization code with PKCE)', () => {
+  // A token of a native client is checked against its grant at every request: a forged grant id, a grant of another
+  // client or another user, and a client token dressed as a grant are refused.
+  test('an access token needs a live grant of its own client, user and application', async () => {
+    const { SignJWT } = await import('jose');
+    const { jwtSecret } = await import('../src/api.ts');
+    const name = `sec-native-${Date.now()}`;
+    const cid = (await owner.one(`select meta.oauth_create_native_client('hr', $1, '{com.example.sec:/cb}') as id`, [name])).id;
+    try {
+      const c = await owner.one('select id from meta.oauth_native_client where client_id = $1', [cid]);
+      const g = (await owner.one(`insert into meta.oauth_grant (client_id, username, expires_at) values ($1, 'allen', now() + interval '1 day') returning id`, [c.id])).id;
+      const sign = (claims: Record<string, unknown>) => new SignJWT(claims).setProtectedHeader({ alg: 'HS256' }).setExpirationTime('5m').sign(jwtSecret());
+      const call = async (claims: Record<string, unknown>) =>
+        (await app.inject({ url: '/a/hr/rest/v1/my/leave', headers: { authorization: `Bearer ${await sign(claims)}` } })).statusCode;
+      assert.equal(await call({ app: 'hr', app_user: 'allen', grant: g, azp: cid }), 200);
+      assert.equal(await call({ app: 'hr', app_user: 'king', grant: g, azp: cid }), 401, 'another user');
+      assert.equal(await call({ app: 'hr', app_user: 'allen', grant: g, azp: 'other' }), 401, 'another client');
+      assert.equal(await call({ app: 'hr', app_user: 'allen', grant: '00000000-0000-0000-0000-000000000000', azp: cid }), 401, 'no such grant');
+      await owner.query(`update meta.oauth_grant set expires_at = now() - interval '1 second' where id = $1`, [g]);
+      assert.equal(await call({ app: 'hr', app_user: 'allen', grant: g, azp: cid }), 401, 'expired');
+    } finally {
+      await owner.query('delete from meta.oauth_native_client where client_id = $1', [cid]);
+    }
+  });
+
+  // The redirect URI is the only place a code goes: never one that wasn't registered, never a script URL.
+  test('codes go only to registered redirect URIs; javascript: and http on a public host can\'t be registered', async () => {
+    for (const uris of [['javascript:alert(1)'], ['http://evil.example/cb'], ['https://a.example/cb#frag'], []])
+      await assert.rejects(owner.query(`select meta.oauth_create_native_client('hr', $1, $2)`, [`sec-bad-${Date.now()}`, uris]), /Redirect URIs/);
+  });
+});

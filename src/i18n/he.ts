@@ -20,6 +20,12 @@ export const he: Record<MessageKey, string> = {
   'login.sign_in_link': "כניסה",
   'login.sign_out': "יציאה",
   'login.no_access': "לחשבון שלך ({user}) אין גישה ל-{app}. פנו למנהל המערכת.",
+  'oauth.title': 'לאפשר ל-{client}?',
+  'oauth.text': '{client} רוצה להשתמש ב-{app} בתור {user} במכשיר זה.',
+  'oauth.allow': 'אפשר',
+  'oauth.deny': 'ביטול',
+  'oauth.bad_request_title': 'קישור הכניסה אינו תקין',
+  'oauth.bad_request': 'האפליקציה שלחה בקשת כניסה לא תקינה: {reason}.',
   'login.sso_failed': "הכניסה נכשלה",
   'login.sso_unavailable': "לא ניתן להתחבר אל {provider}. נסו שוב מאוחר יותר.",
   // passwords

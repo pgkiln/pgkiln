@@ -39,6 +39,11 @@ answer 404.
 | `body` | (sprint 243) `"blob"`: an `sql` or `plpgsql` handler of `POST`, `PUT` or `PATCH` reads the body as bytes, whatever its content type ([below](#binary-request-bodies)) |
 | `params` | (sprint 104) Documented parameters: `[{"name": "start_date", "in": "body", "type": "string", "required": true, "description": "…"}]` (`in`: `query`, `body` or, since sprint 175, `header`; types `string`, `integer`, `number`, `boolean`). They go into the OpenAPI document; a required one that is missing or empty answers 400 |
 
+**The REST API page.** An application's **REST API** page opens with *Which one do I need?* and has a tab for each
+way in: **Data API** (the API role and what PostgREST serves), **Developer tokens** (you, trying it out),
+**Server clients** (another system, client credentials) and **App sign-in** (people in a phone or desktop app,
+authorization code with PKCE). The page reopens the tab used last; `…/api#api-server` or `#api-app` opens one.
+
 **Calling them.** Send `Authorization: Bearer <token>` with a token from **App → REST API**: a token
 issued for an account, or one from `POST /oauth/token` for an OAuth client ([below](#tokens)). An
 application needs no API role for these endpoints. On every request pgkiln checks the token's
@@ -59,7 +64,7 @@ curl example; the Advisor checks the handlers' SQL.
 **Example:** the HR example application's module `v1` (`examples/hr/hr_13_rest.sql`):
 
 ```bash
-TOKEN=…   # App → REST API → Issue a token for allen
+TOKEN=…   # App → REST API → Developer tokens: a token for allen
 curl http://127.0.0.1:3100/a/hr/rest/v1/my/leave -H "Authorization: Bearer $TOKEN"
 curl -X POST http://127.0.0.1:3100/a/hr/rest/v1/leave -H "Authorization: Bearer $TOKEN" \
      -H "Content-Type: application/json" -d '{"start_date": "2027-05-03", "end_date": "2027-05-04", "reason": "dentist"}'
@@ -302,7 +307,7 @@ The workspace preference *Enable RESTful services* turns AutoREST off with the R
 application's availability applies too.
 
 ```bash
-TOKEN=…   # App → REST API → Issue a token for king
+TOKEN=…   # App → REST API → Developer tokens: a token for king
 curl "http://127.0.0.1:3100/a/hr/autorest/dept/?limit=2" -H "Authorization: Bearer $TOKEN"
 # {"items":[{"deptno":10,"dname":"ACCOUNTING",…},{"deptno":20,…}],"offset":0,"limit":2,"has_more":true}
 curl "http://127.0.0.1:3100/a/hr/autorest/dept/?limit=2"            # 401: no token
@@ -433,11 +438,12 @@ row level security (superusers, `BYPASSRLS`) and its own roles.
 
 ## Tokens
 
-There are three kinds of token:
+There are four kinds of token:
 
 | Kind | For | Lifetime | Acts as |
 |---|---|---|---|
 | **OAuth clients** (client credentials) | Systems and integrations: ETL jobs, other servers, scheduled scripts | Minutes (default 60); the client fetches new tokens itself | `client:<name>`, with the client's roles |
+| **Native clients** (authorization code with PKCE) | Phone apps and single-page apps whose users sign in | Minutes (default 15), renewed with a refresh token for up to 30 days | The user who signed in, with the roles of that sign-in |
 | Tokens issued in the builder | Development and trying things out | 1 hour to 30 days | An account |
 | Identity-provider tokens | Apps whose users already sign in with your provider | Set by the provider | An account |
 
@@ -449,7 +455,7 @@ pgkiln for a **short-lived access token** whenever it needs one, using the stand
 client credentials grant. Tokens expire on their own, so nobody has to rotate them by hand, and
 every OAuth library handles the renewal.
 
-Create a client in the builder under **REST API → OAuth clients** (name, roles, token lifetime),
+Create a client in the builder under **REST API → Server clients** (name, roles, token lifetime),
 or in SQL (owner only):
 
 ```sql
@@ -503,9 +509,92 @@ curl https://api.example.com/employees -H "Authorization: Bearer eyJ…"
 - **Lifetime** is 5 to 1440 minutes per client. Shorter means a leaked token is useful for less
   time. Because revocation is checked live, a leaked token is also stopped by revoking the client.
 
+### Native clients (authorization code with PKCE)
+
+(sprint 273, migration 214) A phone app (React Native, Flutter, Swift, Kotlin) or a single-page app signs its users
+in the way OAuth 2.1 and [RFC 8252](https://www.rfc-editor.org/rfc/rfc8252) prescribe for native apps: in the
+system browser, with the **authorization code** grant and **PKCE** ([RFC 7636](https://www.rfc-editor.org/rfc/rfc7636)).
+The app holds no secret and never sees the password, and every sign-in method of the application applies
+(the user directory, custom authentication, LDAP, single sign-on, the second step, passkeys).
+
+Create a client under **REST API → App sign-in** (name, redirect URIs, token lifetime, how long a sign-in lasts),
+or in SQL (owner only):
+
+```sql
+select meta.oauth_create_native_client('sales', 'field-app', '{com.example.fieldapp:/callback}');
+--  client_id: kW3…  (public: it may be in the app)
+select meta.oauth_revoke_grants('<client id>');            -- sign out every device
+select meta.oauth_revoke_grants('<client id>', 'allen');   -- one user's devices
+```
+
+**Redirect URIs** are 1 to 10 of: `https://…`, `http://127.0.0.1/…` or `http://localhost/…` (a loopback address; any
+port matches, RFC 8252 7.3), or a private-use scheme such as `com.example.fieldapp:/callback` (RFC 8252 7.1; Expo's
+`exp://` during development). A fragment, `javascript:`, `data:`, `file:` and plain `http` on another host are refused.
+A redirect URI must match a registered one exactly.
+
+**The flow:**
+
+1. The app makes a random `code_verifier` (43–128 characters) and its `code_challenge` = BASE64URL(SHA-256(verifier)),
+   and opens in the system browser (`ASWebAuthenticationSession`, Custom Tabs, `expo-auth-session`):
+
+   ```
+   https://apps.example.com/a/sales/oauth/authorize?response_type=code&client_id=kW3…
+       &redirect_uri=com.example.fieldapp:/callback&code_challenge=…&code_challenge_method=S256&state=…
+   ```
+
+2. Signed out, the user signs in to the application first (its sign-in page, then back). Then pgkiln asks
+   *Allow field-app?* and, on **Allow**, sends the browser to the redirect URI with `?code=…&state=…` (a one-time code,
+   valid 2 minutes). **Cancel** sends `?error=access_denied`. An unknown client or an unregistered redirect URI is
+   answered on the page itself, never sent anywhere.
+3. The app exchanges the code:
+
+   ```bash
+   curl https://apps.example.com/oauth/token -d grant_type=authorization_code -d client_id=kW3… \
+        -d code=… -d code_verifier=… -d redirect_uri=com.example.fieldapp:/callback
+   # {"access_token":"eyJ…","token_type":"bearer","expires_in":900,"refresh_token":"Qm9…"}
+   ```
+
+4. It calls the application's REST modules and AutoREST objects with `Authorization: Bearer <access_token>`, as the
+   user: `:APP_USER` and `meta.app_user()` are the user, `meta.has_role()` has the roles of the sign-in.
+5. Before the access token expires it renews both tokens:
+
+   ```bash
+   curl https://apps.example.com/oauth/token -d grant_type=refresh_token -d client_id=kW3… -d refresh_token=Qm9…
+   ```
+
+6. Signing out: `POST /oauth/revoke` with `client_id` and `token` (the refresh token; [RFC 7009](https://www.rfc-editor.org/rfc/rfc7009)).
+
+**What protects it:**
+
+- The code is bound to the client, the redirect URI, the code challenge and the user; it works once. A code used
+  twice is refused, and the sign-in it gave ends (RFC 6749 4.1.2).
+- Each refresh replaces the refresh token. A replaced refresh token used again (a stolen copy) ends the sign-in at
+  once, for the thief and the app (RFC 9700 4.14.2); the user signs in again.
+- Allowing needs the signed-in session's CSRF token, so a page of another site can't get a code by opening the URL.
+- Access tokens are checked against their sign-in (the grant) at every request: **Sign out all devices**,
+  `meta.oauth_revoke_grants()`, `/oauth/revoke` or revoking the client stop tokens already issued. For the user
+  directory, a deactivated account or one that lost access is refused too, as for other tokens.
+- A sign-in lasts *Sign-in lasts (days)* (default 30) from the moment the user signed in, refreshes included; then the
+  user signs in again. The roles are those of that sign-in, as for a session: role changes apply at the next sign-in,
+  or at once when you sign the devices out.
+- Failed exchanges are logged (`oauth_failed`) and throttled per IP address with the client credentials; successful
+  ones are `oauth_token`, a consent `oauth_authorized` or `oauth_denied`.
+
+The tokens are for pgkiln's own REST modules and AutoREST; they carry no API role, so PostgREST's data API refuses
+them. With custom or database authentication there is no account to check at each request: a user removed from the
+application's own user table keeps a running sign-in until it ends or you sign the devices out (handlers can join
+`:APP_USER` with that table). With *deep linking* off (chapter 8) the sign-in lands on the home page instead of
+coming back: the app then opens the authorization URL again.
+
+A native app makes its requests outside the browser, so CORS doesn't apply; a single-page app on another origin
+needs CORS headers from the reverse proxy for `/oauth/token` and the REST modules.
+
+The HR example's client `hr-mobile` (`examples/hr/hr_130_native_client.sql`) has the redirect URIs
+`com.example.hr:/callback` and `http://127.0.0.1/callback`.
+
 ### Tokens issued in the builder
 
-Under **REST API → Issue a token**, pick an account and a lifetime (1 hour to 30 days). The token
+Under **REST API → Developer tokens**, pick an account and a lifetime (1 hour to 30 days). The token
 is shown once and not stored. Issuing is logged in the activity log (`api_token`).
 
 An account the application requires two-factor sign-in of gets no token here: with **Users create their
