@@ -106,7 +106,7 @@ describe('a file item as a button', () => {
 describe('read-only items as greyed fields', () => {
   test('to-readonly-field: the empty choice or the placeholder in the box; without it nothing is shown', async () => {
     const body = (await new Browser(app).get(`/a/${alias}/1`)).body;
-    assert.match(fieldOf(body, 'P1_CHOICE'), /class="field field-select readonly[^"]*to-readonly-field"[\s\S]*<div class="display-value" id="P1_CHOICE"><span class="display-placeholder">Pick one<\/span><\/div>/);
+    assert.match(fieldOf(body, 'P1_CHOICE'), /class="field field-select readonly[^"]*to-readonly-field"[\s\S]*<div class="display-value" id="P1_CHOICE" data-value=""><span class="display-placeholder">Pick one<\/span><\/div>/);
     assert.match(fieldOf(body, 'P1_NOTE'), /<span class="display-placeholder">Nothing yet<\/span>/);
     assert.doesNotMatch(fieldOf(body, 'P1_PLAIN'), /Not shown|display-placeholder/);
   });

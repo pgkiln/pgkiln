@@ -53,7 +53,7 @@ describe('item types (CD-5)', () => {
   test('the page: a bar for the percentage (capped at 100), a map tile with its pin, suggestions, a picture upload', async () => {
     const body = (await new Browser(app).get(`/a/${alias}/1`)).body;
     assert.match(body, /<progress max="100" value="100" aria-label="[^"]*">100%<\/progress>/);
-    assert.match(body, /id="P1_BAD"> </, 'not a number: shown empty');
+    assert.match(body, /id="P1_BAD"[^>]*> </, 'not a number: shown empty');
     // zoom 15 tile of 52.37302,4.89259 (Amsterdam): x = 16829, y = 10768
     assert.match(body, /<img src="[^"]*\/15\/16829\/10768\.png" alt="[^"]*52\.37302,4\.89259"/);
     assert.match(body, /class="display-map-pin x[A-Za-z0-9]+"/);

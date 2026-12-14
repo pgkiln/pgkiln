@@ -12832,7 +12832,7 @@ describe('sprint 140 AP-4', () => {
     assert.match(page, /<option value="1" data-i="0">&lt;img src=x onerror=alert\(1\)&gt;&quot;&#39;&amp;<\/option>/);
     assert.match(page, /data-move-label="Move&quot; onclick=&quot;alert\(1\)"/);
     // read-only: the display values of the chosen values, escaped
-    assert.match(page, /<div class="display-value" id="P2_RO">&lt;img src=x onerror=alert\(1\)&gt;&quot;&#39;&amp;, Value 2<\/div>/);
+    assert.match(page, /<div class="display-value" id="P2_RO" data-value="1:2">&lt;img src=x onerror=alert\(1\)&gt;&quot;&#39;&amp;, Value 2<\/div>/);
     // the breadcrumb: page names and the region title
     assert.match(page, /aria-label="Trail &lt;img src=x onerror=alert\(1\)&gt;&quot;&#39;&amp;"/);
     assert.match(page, /<a href="\/a\/sec140\/1">Home &lt;img src=x onerror=alert\(1\)&gt;&quot;&#39;&amp;<\/a>/);
@@ -12842,6 +12842,19 @@ describe('sprint 140 AP-4', () => {
       const section = new RegExp(`<section[^>]* id="R${rid[t]}"[\\s\\S]*?</section>`).exec(page)![0];
       assert.doesNotMatch(section, /<img/, t);
       assert.match(section, /&lt;img src=x/, t);
+    }
+  });
+
+  test('a read-only item carries its value for the page (data-value), escaped; a password never', async () => {
+    await owner.query(`insert into meta.item (page_id, region_id, seq, name, label, type, readonly_condition, default_value) values
+      ($1, $2, 50, 'P2_RO_TEXT', 'Text', 'text', 'true', $3), ($1, $2, 60, 'P2_RO_PW', 'PIN', 'password', 'true', 'pw-Sec-4711')`, [pid, rid.form, XSS]);
+    try {
+      const page = (await new Browser().get(`/a/${A}/2`)).body;
+      assert.match(page, /<div class="display-value" id="P2_RO_TEXT" data-value="&lt;img src=x onerror=alert\(1\)&gt;&quot;&#39;&amp;">/);
+      assert.match(page, /<div class="display-value" id="P2_RO_PW" data-value="">/);
+      assert.doesNotMatch(page, /pw-Sec-4711/);
+    } finally {
+      await owner.query(`delete from meta.item where page_id = $1 and name in ('P2_RO_TEXT', 'P2_RO_PW')`, [pid]);
     }
   });
 

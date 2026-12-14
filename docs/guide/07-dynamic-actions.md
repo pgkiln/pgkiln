@@ -239,6 +239,8 @@ The function gets one argument with the action's context:
 It may return a promise; an exception is shown as an error message. Besides `actions.register`,
 `window.pgkiln` offers `getValue(item)`, `setValue(item, value)`, `showSuccess(message)`,
 `showError(message, item?)`, `clearErrors(...items)` and `page` (the page number). A function
+`getValue` reads a read-only item too (it has no field, only its display): its value, not what it shows (a select
+list's return value), so a client-side condition on it holds as on the editable item; a read-only password has none.
 registered later than the page loads is still found: the action waits until every deferred script
 has run. The name may contain letters, digits, `_`, `$`, `.` and `-`; the page only ever receives
 the name, never code. An action whose function is not registered writes a warning to the browser
