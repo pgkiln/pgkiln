@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.137.0] - 2026-12-14
+
 ### Fixed
 - A read-only item has no field, so `pgkiln.getValue` returned an empty value for it and a dynamic action's client-side
   condition on it never held: a field shown "when Type is Project" stayed hidden on a read-only form. The display

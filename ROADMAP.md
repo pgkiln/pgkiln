@@ -6,7 +6,8 @@ Released changes are in the [changelog](CHANGELOG.md).
 
 ## Where it stands
 
-- **Current release:** 0.136.0 (December 2026): document templates drawn after REST handlers too, and
+- **Current release:** 0.137.0 (December 2026): `pgkiln.getValue` and client-side conditions read read-only
+  items. 0.136.0 before it: document templates drawn after REST handlers too, and
   `meta.document_call` hands a drawn PDF to the application's own function (keep a copy of a mailed PDF). 0.135.0 before it: sign-in for phone and single-page apps (OAuth authorization code with
   PKCE, rotating refresh tokens, sign out everywhere) and a REST API page with a tab per way in. 0.134.0 before it: an application's database scripts tracked per database
   (`pgkiln scripts`) and `pgkiln deploy <repo>` (scripts, then import --replace --check). 0.133.0 before it: the PDF viewer region (`pdf`): a PDF drawn in the page by the
