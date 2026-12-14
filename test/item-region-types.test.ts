@@ -164,7 +164,7 @@ describe('shuttle, select one and select many at runtime', () => {
     await owner.query(`update meta.item set default_value = 'G:A' where page_id = $1 and name = 'P2_SHOWN'`, [pageId]);
     try {
       const page = (await b.get(`/a/${alias}/2`)).body;
-      assert.match(page, /<div class="display-value" id="P2_SHOWN">Gamma, Alpha<\/div>/);
+      assert.match(page, /<div class="display-value" id="P2_SHOWN" data-value="G:A">Gamma, Alpha<\/div>/);
     } finally {
       await owner.query(`update meta.item set default_value = null where page_id = $1 and name = 'P2_SHOWN'`, [pageId]);
     }

@@ -98,14 +98,14 @@ describe('number format masks (HR page 29)', () => {
     assert.equal(res.statusCode, 303);
     let body = (await king.get('/a/hr/29')).body;
     assert.match(body, /<input type="text" id="P29_AMOUNT" name="P29_AMOUNT" value="1\.234,50" inputmode="decimal"/);
-    assert.match(body, /id="P29_WITH_VAT">€1\.493,75</);
+    assert.match(body, /id="P29_WITH_VAT"[^>]*>€1\.493,75</);
     // English: the same number in English notation
     await king.get('/a/hr/29?lang=en');
     body = (await king.get('/a/hr/29')).body;
     assert.match(body, /value="1,234\.50"/);
     res = await king.submit('/a/hr/29', { P29_AMOUNT: '2,000', __request: 'CONVERT' });
     body = (await king.get('/a/hr/29')).body;
-    assert.match(body, /id="P29_WITH_VAT">€2,420\.00</);
+    assert.match(body, /id="P29_WITH_VAT"[^>]*>€2,420\.00</);
   });
 
   test('text that is not a number is an error that shows an example, and the process does not run', async () => {

@@ -186,7 +186,7 @@ describe('item types on page 20', () => {
       const { body } = (await openReview()).page;
       assert.match(body, /<div class="display-value rating-value" id="P20_RATING"><span aria-hidden="true">★★<span class="rating-off">★★★<\/span><\/span><span class="sr-only">2 of 5<\/span>/);
       assert.match(body, /<span class="tag">Sales<\/span> <span class="tag">SQL<\/span>/);
-      assert.match(body, /id="P20_PERIOD">2026-02-01 – 2026-02-28</);
+      assert.match(body, /id="P20_PERIOD" data-value="[^"]*">2026-02-01 – 2026-02-28</);
       assert.match(body, /<div class="display-value rich-text" id="P20_SUMMARY"><p>Nice <em>job<\/em><\/p><\/div>/);
       assert.match(body, /<div class="display-value rich-text" id="P20_NOTES"><p><strong>bold<\/strong><\/p><\/div>/);
     } finally {

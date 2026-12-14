@@ -260,7 +260,11 @@ let dateCodec = null;
 
   function itemValue(name) {
     const els = fieldsNamed(name);
-    if (!els.length) return '';
+    if (!els.length) {
+      // a read-only item: no field, its value on the display (data-value)
+      const display = document.getElementById(name);
+      return (display && display.classList.contains('display-value') && display.dataset.value) || '';
+    }
     const el = els[0];
     // a date range item: two date inputs with the same name, "from:to"
     if (el.closest('[data-range]')) return els.some((e) => e.value) ? els.slice(0, 2).map((e) => e.value).join(':') : '';
@@ -287,7 +291,10 @@ let dateCodec = null;
     const els = fieldsNamed(name);
     if (!els.length) {
       const display = document.getElementById(name);
-      if (display && display.classList.contains('display-value')) display.textContent = value || ' ';
+      if (display && display.classList.contains('display-value')) {
+        display.textContent = value || ' ';
+        display.dataset.value = value ?? '';
+      }
       return;
     }
     const el = els[0];

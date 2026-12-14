@@ -365,10 +365,10 @@ export async function renderItem(ctx: PageContext, item: Item, hiddenByDa = fals
       : html`<div class="display-value" id="${id}"> </div>`;
   } else if (!editable && item.type === 'combobox') {
     const values = comboMultiple(item) ? splitValues(value) : value ? [value] : [];
-    control = html`<div class="display-value" id="${id}">${values.length ? values.map((v) => html`<span class="tag">${options.find((o) => o.value === v)?.display ?? v}</span> `) : ' '}</div>`;
+    control = html`<div class="display-value" id="${id}" data-value="${value}">${values.length ? values.map((v) => html`<span class="tag">${options.find((o) => o.value === v)?.display ?? v}</span> `) : ' '}</div>`;
   } else if (!editable && item.type === 'daterange') {
     const [from, to] = splitRange(value);
-    control = html`<div class="display-value" id="${id}">${value ? `${from} – ${to}` : ' '}</div>`;
+    control = html`<div class="display-value" id="${id}" data-value="${value}">${value ? `${from} – ${to}` : ' '}</div>`;
   } else if (!editable) {
     let shown = maskedValue(ctx, item, value);
     if (hasLov(item))
@@ -384,9 +384,11 @@ export async function renderItem(ctx: PageContext, item: Item, hiddenByDa = fals
     const filler = boxed && !shown
       ? (NULL_CHOICE_TYPES.has(item.type) && item.config?.null_label !== false ? nullText(ctx.locale.t('lov.none')) : hint)
       : null;
+    // its value for pgkiln.getValue and client-side conditions (a read-only item has no field); never a password's
+    const data = item.type === 'password' ? '' : value;
     control = at
-      ? html`<div class="display-value" id="${id}">${value} <a href="https://www.openstreetmap.org/?mlat=${at[1]}&amp;mlon=${at[2]}#map=17/${at[1]}/${at[2]}" target="_blank" rel="noopener noreferrer">${ctx.locale.t('item.show_map')}</a></div>`
-      : html`<div class="display-value" id="${id}">${filler ? html`<span class="display-placeholder">${filler}</span>` : shown || ' '}</div>`;
+      ? html`<div class="display-value" id="${id}" data-value="${data}">${value} <a href="https://www.openstreetmap.org/?mlat=${at[1]}&amp;mlon=${at[2]}#map=17/${at[1]}/${at[2]}" target="_blank" rel="noopener noreferrer">${ctx.locale.t('item.show_map')}</a></div>`
+      : html`<div class="display-value" id="${id}" data-value="${data}">${filler ? html`<span class="display-placeholder">${filler}</span>` : shown || ' '}</div>`;
   } else {
     switch (item.type) {
       case 'textarea':

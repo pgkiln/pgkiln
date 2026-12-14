@@ -38,7 +38,7 @@ describe('Workflow Diagram region (CD-7)', () => {
     const king = await as('king');
     await king.submit('/a/hr/28', { P28_EMPNO: '7839', __request: 'ONBOARD' });
     const body = (await king.get('/a/hr/28')).body;
-    const id = /name="P28_WORKFLOW_ID"[^>]*value="(\d+)"|id="P28_WORKFLOW_ID">(\d+)/.exec(body);
+    const id = /name="P28_WORKFLOW_ID"[^>]*value="(\d+)"|id="P28_WORKFLOW_ID"[^>]*>(\d+)/.exec(body);
     assert.ok(id, 'the toolkit put the new instance id in P28_WORKFLOW_ID');
     const region = section(body);
     assert.match(region, /<svg class="wf-diagram"/);
