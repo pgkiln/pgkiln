@@ -2,7 +2,7 @@
   "name": "pgkiln-website",
   "private": true,
   "type": "module",
-  "description": "The pgkiln website (pgkiln.vargar.eu): landing page and the user guide from ../docs",
+  "description": "The pgkiln website (pgkiln.nickquispel.nl): landing page and the user guide from ../docs",
   "scripts": {
     "sync": "node scripts/sync-docs.mjs",
     "dev": "npm run sync && vitepress dev",

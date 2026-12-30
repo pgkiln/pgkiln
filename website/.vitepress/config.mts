@@ -19,10 +19,10 @@ export default defineConfig({
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:title', content: 'pgkiln: build PostgreSQL apps in SQL' }],
     ['meta', { property: 'og:description', content: 'Open source low-code application builder for PostgreSQL, an alternative to Oracle APEX.' }],
-    ['meta', { property: 'og:image', content: 'https://pgkiln.vargar.eu/images/builder-page-designer.png' }],
-    ['meta', { property: 'og:url', content: 'https://pgkiln.vargar.eu/' }],
+    ['meta', { property: 'og:image', content: 'https://pgkiln.nickquispel.nl/images/builder-page-designer.png' }],
+    ['meta', { property: 'og:url', content: 'https://pgkiln.nickquispel.nl/' }],
   ],
-  sitemap: { hostname: 'https://pgkiln.vargar.eu' },
+  sitemap: { hostname: 'https://pgkiln.nickquispel.nl' },
   themeConfig: {
     logo: { src: '/logo.svg', alt: '' },
     siteTitle: 'pgkiln',

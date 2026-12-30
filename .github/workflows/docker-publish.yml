@@ -47,7 +47,7 @@ jobs:
           labels: |
             org.opencontainers.image.title=pgkiln
             org.opencontainers.image.description=Low-code application builder for PostgreSQL
-            org.opencontainers.image.url=https://pgkiln.vargar.eu
+            org.opencontainers.image.url=https://pgkiln.nickquispel.nl
             org.opencontainers.image.licenses=Apache-2.0
             org.opencontainers.image.vendor=Vargar
             org.opencontainers.image.source=https://github.com/pgkiln/pgkiln

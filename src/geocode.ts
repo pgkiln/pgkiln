@@ -30,7 +30,7 @@ export async function geocode(q: string, opts: { language?: string; country?: st
   if (opts.country && /^[a-z]{2}(,[a-z]{2})*$/i.test(opts.country)) url.searchParams.set('countrycodes', opts.country.toLowerCase());
   if (process.env.GEOCODER_KEY) url.searchParams.set('key', process.env.GEOCODER_KEY);
   const res = await fetch(url, {
-    headers: { accept: 'application/json', 'user-agent': `pgkiln (${process.env.PUBLIC_URL ?? 'https://pgkiln.vargar.eu'})` },
+    headers: { accept: 'application/json', 'user-agent': `pgkiln (${process.env.PUBLIC_URL ?? 'https://pgkiln.nickquispel.nl'})` },
     signal: AbortSignal.timeout(8000),
     redirect: 'error',
   });

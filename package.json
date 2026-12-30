@@ -21,7 +21,7 @@
   "bugs": {
     "url": "https://github.com/pgkiln/pgkiln/issues"
   },
-  "homepage": "https://pgkiln.vargar.eu",
+  "homepage": "https://pgkiln.nickquispel.nl",
   "engines": {
     "node": ">=22"
   },

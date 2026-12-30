@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- The website and user guide moved to [pgkiln.nickquispel.nl](https://pgkiln.nickquispel.nl); the builder's help links,
+  the README and the default geocoding user agent point there.
+
 ## [0.137.0] - 2026-12-14
 
 ### Fixed

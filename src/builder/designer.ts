@@ -539,7 +539,7 @@ export async function designerRoutes(app: FastifyInstance) {
     }
     // (sprint 59) the help pane: the guide section of the selected component's type
     const guide = (() => {
-      const GUIDE = 'https://pgkiln.vargar.eu/docs';
+      const GUIDE = 'https://pgkiln.nickquispel.nl/docs';
       const k = newKind || kind;
       if (k === 'column') return regionConfigHelp(rows.region.find((r: any) => String(r.id) === cid)?.type ?? null).url ?? `${GUIDE}/pages-and-regions#region-types`;
       if (k === 'region') return regionConfigHelp((newKind ? (isComponentType(req.query.type) ? 'template_component' : req.query.type) : rows.region.find((r: any) => String(r.id) === cid)?.type) ?? null).url ?? `${GUIDE}/pages-and-regions#region-types`;

@@ -4,7 +4,7 @@
 // ("*": every type) and the text.
 
 /** The user guide on the website (chapter 4 and, for tasks and workflows, chapter 6). */
-const GUIDE = 'https://pgkiln.vargar.eu/docs';
+const GUIDE = 'https://pgkiln.nickquispel.nl/docs';
 
 export const REGION_CONFIG_HELP: [string[], string][] = [
   [['json_form'], '{"item":"P3_ANSWERS" (the hidden item the answers post into, as JSON; without it the form is read-only),"read_only":true,"empty_rows":2 (empty rows of a repeating field without JavaScript)}; Source: a SELECT returning the JSON schema (column schema) and the current answers (column value)'],
