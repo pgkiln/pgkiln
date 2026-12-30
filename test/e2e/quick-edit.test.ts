@@ -81,7 +81,7 @@ describe('quick edit and the help pane (browser)', () => {
     assert.match(await pane.locator('h3').innerText(), /Template/);
     assert.match(await pane.innerText(), /hero: a large banner/);
     assert.match(await pane.innerText(), /Stored as template/);
-    assert.equal(await pane.locator('a', { hasText: 'This component in the guide' }).getAttribute('href'), 'https://pgkiln.vargar.eu/docs/pages-and-regions#static-and-dynamic-content');
+    assert.equal(await pane.locator('a', { hasText: 'This component in the guide' }).getAttribute('href'), 'https://pgkiln.nickquispel.nl/docs/pages-and-regions#static-and-dynamic-content');
     await context.close();
   });
 

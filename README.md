@@ -2,10 +2,10 @@
 
 [![CI](https://github.com/pgkiln/pgkiln/actions/workflows/ci.yml/badge.svg)](https://github.com/pgkiln/pgkiln/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Website](https://img.shields.io/badge/website-pgkiln.vargar.eu-c2410c.svg)](https://pgkiln.vargar.eu)
+[![Website](https://img.shields.io/badge/website-pgkiln.nickquispel.nl-c2410c.svg)](https://pgkiln.nickquispel.nl)
 
-**[Website](https://pgkiln.vargar.eu)** · **[Documentation](https://pgkiln.vargar.eu/docs/)** ·
-**[Tutorial](https://pgkiln.vargar.eu/docs/tutorial)** · **[Coming from Oracle APEX](https://pgkiln.vargar.eu/docs/from-apex)** ·
+**[Website](https://pgkiln.nickquispel.nl)** · **[Documentation](https://pgkiln.nickquispel.nl/docs/)** ·
+**[Tutorial](https://pgkiln.nickquispel.nl/docs/tutorial)** · **[Coming from Oracle APEX](https://pgkiln.nickquispel.nl/docs/from-apex)** ·
 **[Roadmap](ROADMAP.md)**
 
 A low-code, SQL-driven application builder for PostgreSQL, modeled on

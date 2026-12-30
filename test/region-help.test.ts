@@ -24,9 +24,9 @@ describe('region attributes help', () => {
     assert.match(url.text, /"height":480/);
     assert.doesNotMatch(url.text, /page_size/);
     assert.match(url.text, /any region: \{"display_selector":true\}/);
-    assert.equal(url.url, 'https://pgkiln.vargar.eu/docs/pages-and-regions#url-url-region');
+    assert.equal(url.url, 'https://pgkiln.nickquispel.nl/docs/pages-and-regions#url-url-region');
     for (const key of ['page_size', 'formats', 'ai_filter', 'lazy']) assert.ok(regionConfigHelp('report').text.includes(`"${key}"`), key);
-    assert.equal(regionConfigHelp('tasks').url, 'https://pgkiln.vargar.eu/docs/processing#approvals-and-the-task-list');
+    assert.equal(regionConfigHelp('tasks').url, 'https://pgkiln.nickquispel.nl/docs/processing#approvals-and-the-task-list');
     assert.equal(regionConfigHelp(null).text, ALL_REGION_CONFIG_HELP);
     // every region type has its own keys or at least the general ones, and a guide section
     for (const type of COMPONENTS.region.fields.find((f) => f.name === 'type')!.options!) {
@@ -47,6 +47,6 @@ describe('region attributes help', () => {
     const help = /id="f_region_config"[\s\S]*?<small class="help">([\s\S]*?)<\/small>/.exec(page)?.[1] ?? '';
     assert.match(help, /&quot;configs&quot;/);
     assert.doesNotMatch(help, /page_size/);
-    assert.match(help, /href="https:\/\/pgkiln\.vargar\.eu\/docs\/pages-and-regions#search-search-region"/);
+    assert.match(help, /href="https:\/\/pgkiln\.nickquispel\.nl\/docs\/pages-and-regions#search-search-region"/);
   });
 });

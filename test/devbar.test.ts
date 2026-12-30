@@ -160,7 +160,7 @@ describe('Quick edit and the Page Designer\'s help pane (sprint 59)', () => {
     const b = await developerBrowser();
     const region = await owner.one(`select r.id, r.page_id from meta.region r join meta.page p on p.id = r.page_id where p.app_id = $1 and r.type = 'grid' limit 1`, [appId]);
     const body = (await b.get(`/builder/pages/${region.page_id}?c=region-${region.id}`)).body;
-    assert.match(body, /<details class="pe-help" open data-guide="https:\/\/pgkiln\.vargar\.eu\/docs\/pages-and-regions#grid-interactive-grid">/);
+    assert.match(body, /<details class="pe-help" open data-guide="https:\/\/pgkiln\.nickquispel\.nl\/docs\/pages-and-regions#grid-interactive-grid">/);
     assert.match(body, /<div class="pe-help-body" aria-live="polite" data-pe-help>/);
     assert.match(body, /<div class="field" data-prop="title">/);
     assert.match(body, /<div class="field" data-prop="source"/);
